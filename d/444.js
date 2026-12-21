@@ -1,0 +1,1 @@
+HOLDOC.defs(444,[["value","MOI_S35_ALL_ANNULUS_SWAP","","src/pc_moi_s35_all.ml:34"],["value","MOI_S35_ALL_TARGETS","","src/pc_moi_s35_all.ml:38"],["value","MOI_S35_ALL_TARGETS_OK","","src/pc_moi_s35_all.ml:43"],["value","MOI_S35_ALL_PROD_351","","src/pc_moi_s35_all.ml:48"]]);

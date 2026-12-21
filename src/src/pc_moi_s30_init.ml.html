@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_moi_s30_init.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_moi_s30_init.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_moi_s30_init.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (9)</summary><ul class="outline"><li class="k-theorem"><a href="#L34" title="MOI_S3IN_STD_SB">MOI_S3IN_STD_SB</a></li>
+<li class="k-theorem"><a href="#L46" title="MOI_S3IN_STD_DISTINCT">MOI_S3IN_STD_DISTINCT</a></li>
+<li class="k-theorem"><a href="#L53" title="MOI_S3IN_STD_TET">MOI_S3IN_STD_TET</a></li>
+<li class="k-theorem"><a href="#L74" title="MOI_S3IN_BIG_TET">MOI_S3IN_BIG_TET</a></li>
+<li class="k-theorem"><a href="#L114" title="MOI_S3IN_FINE_TRI">MOI_S3IN_FINE_TRI</a></li>
+<li class="k-theorem"><a href="#L142" title="MOI_S3IN_FINITE_COMPONENTS">MOI_S3IN_FINITE_COMPONENTS</a></li>
+<li class="k-theorem"><a href="#L164" title="MOI_S3IN_NBHD">MOI_S3IN_NBHD</a></li>
+<li class="k-theorem"><a href="#L367" title="MOI_S3IN_SEPARATION">MOI_S3IN_SEPARATION</a></li>
+<li class="k-theorem"><a href="#L448" title="INIT_SURFACE">INIT_SURFACE</a></li></ul></details>
+<details open><summary>Loads (6)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_moi_s3032_stmt.ml.html">src/pc_moi_s3032_stmt.ml</a></li><li><a href="pc_moi_fnd_m3a.ml.html">src/pc_moi_fnd_m3a.ml</a></li><li><a href="pc_moi_fnd_m3b.ml.html">src/pc_moi_fnd_m3b.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_moi_core_status.ml.html">src/pc_moi_core_status.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="498"></pre><pre class="src"><a s=0>needs</a> <a href="pc_moi_s3032_stmt.ml.html"><g>"src/pc_moi_s3032_stmt.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_moi_fnd_m3a.ml.html"><g>"src/pc_moi_fnd_m3a.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_moi_fnd_m3b.ml.html"><g>"src/pc_moi_fnd_m3b.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ========================================================================= *)</c>
+<c>(* pc_moi_s30_init: an initial separating surface (Moise, Geometric        *)</c>
+<c>(* Topology in Dimensions 2 and 3, GTM 47, p.216, the first paragraphs of  *)</c>
+<c>(* 30.4 and 30.6).  Main theorem (statement of pc_moi_s3032_stmt.ml):       *)</c>
+<c>(*   INIT_SURFACE = MOI_S30_INIT_SURFACE                                    *)</c>
+<c>(* Route.  A compact set a in an open set v of real^3 has a finite           *)</c>
+<c>(* combinatorial 3-manifold neighbourhood w inside v: the second derived     *)</c>
+<c>(* neighbourhood of the simplices meeting a in a fine barycentric            *)</c>
+<c>(* triangulation of a big tetrahedron (only the manifold half of             *)</c>
+<c>(* DERIVED_NBHD_MANIFOLD is used).  Its complex boundary c separates a from  *)</c>
+<c>(* b (the interior of UNIONS w is UNIONS w minus c, pc_moi_fnd_m3a), c has   *)</c>
+<c>(* finitely many components, so by 30.2 (MOISE_302) one component d          *)</c>
+<c>(* separates, and the simplices of w inside d form a closed connected        *)</c>
+<c>(* combinatorial surface (BOUNDARY_COMPLEX_SURFACE).                         *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A big tetrahedron around a bounded set, fine combinatorial               *)</c>
+<c>(* triangulations of a tetrahedron, finitely many components of a finite    *)</c>
+<c>(* union of connected sets.                                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The standard tetrahedron (copies of MOI_SS2_STD_SB, MOI_SPU_STD_DISTINCT, *)</c>
+<c>(* MOI_SPU_STD_SIMPLEX and MOI_SPU_INT_K0 of pc_moi_sch3_s2 and             *)</c>
+<c>(* pc_moi_sch3_push, kept here to keep the load closure small).             *)</c>
+
+<k>let</k> <d s=3>MOI_S3IN_STD_SB</d> = <a s=4>prove</a>
+ (<t>`{<a s=5>basis</a> i | 1 <m c=0>&lt;=</m> i <a s=9>/\</a> i <m c=0>&lt;=</m> <a s=10>dimindex</a>(:3)} = {<a s=5>basis</a> 1:<a s=11>real</a>^3,<a s=5>basis</a> 2,<a s=5>basis</a> 3}`</t>,
+  <a s=12>REWRITE_TAC</a>[<a s=13>DIMINDEX_3</a>; <a s=14>EXTENSION</a>; <a s=15>IN_ELIM_THM</a>; <a s=16>IN_INSERT</a>; <a s=17>NOT_IN_EMPTY</a>] <a s=18>THEN</a>
+  <a s=19>X_GEN_TAC</a> <t>`x:<a s=11>real</a>^3`</t> <a s=18>THEN</a> <a s=20>EQ_TAC</a> <a s=21>THENL</a>
+   [<a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`i:num`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`i = 1 <a s=26>\/</a> i = 2 <a s=26>\/</a> i = 3`</t> <a s=27>MP_TAC</a> <a s=21>THENL</a>
+     [<a s=28>ASM_ARITH_TAC</a>; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=30>STRIP_TAC</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[];
+    <a s=30>STRIP_TAC</a> <a s=21>THENL</a>
+     [<a s=32>EXISTS_TAC</a> <t>`1`</t>; <a s=32>EXISTS_TAC</a> <t>`2`</t>; <a s=32>EXISTS_TAC</a> <t>`3`</t>] <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=33>ARITH_TAC</a>]);;
+
+<k>let</k> <d s=34>MOI_S3IN_STD_DISTINCT</d> = <a s=4>prove</a>
+ (<t>`<a s=35>~</a>(<a s=5>basis</a> 1:<a s=11>real</a>^3 = <a s=5>basis</a> 2) <a s=9>/\</a> <a s=35>~</a>(<a s=5>basis</a> 1:<a s=11>real</a>^3 = <a s=5>basis</a> 3) <a s=9>/\</a>
+   <a s=35>~</a>(<a s=5>basis</a> 2:<a s=11>real</a>^3 = <a s=5>basis</a> 3) <a s=9>/\</a> <a s=35>~</a>(<a s=36>vec</a> 0:<a s=11>real</a>^3 = <a s=5>basis</a> 1) <a s=9>/\</a>
+   <a s=35>~</a>(<a s=36>vec</a> 0:<a s=11>real</a>^3 = <a s=5>basis</a> 2) <a s=9>/\</a> <a s=35>~</a>(<a s=36>vec</a> 0:<a s=11>real</a>^3 = <a s=5>basis</a> 3)`</t>,
+  <a s=37>ONCE_REWRITE_TAC</a>[<a s=38>EQ_SYM_EQ</a>] <a s=18>THEN</a>
+  <a s=39>SIMP_TAC</a>[<a s=40>BASIS_INJ_EQ</a>; <a s=13>DIMINDEX_3</a>; <a s=41>ARITH</a>; <a s=42>BASIS_NONZERO</a>]);;
+
+<k>let</k> <d s=43>MOI_S3IN_STD_TET</d> = <a s=4>prove</a>
+ (<t>`<m c=1>&amp;</m>3 <a s=46>simplex</a> (<a s=47>convex</a> <a s=48>hull</a> {<a s=36>vec</a> 0:<a s=11>real</a>^3,<a s=5>basis</a> 1,<a s=5>basis</a> 2,<a s=5>basis</a> 3}) <a s=9>/\</a>
+   <a s=49>interior</a> (<a s=47>convex</a> <a s=48>hull</a> {<a s=36>vec</a> 0:<a s=11>real</a>^3,<a s=5>basis</a> 1,<a s=5>basis</a> 2,<a s=5>basis</a> 3}) =
+   {z:<a s=11>real</a>^3 | <m c=1>&amp;</m>0 <m c=2>&lt;</m> z<a s=53>$</a>1 <a s=9>/\</a> <m c=1>&amp;</m>0 <m c=2>&lt;</m> z<a s=53>$</a>2 <a s=9>/\</a> <m c=1>&amp;</m>0 <m c=2>&lt;</m> z<a s=53>$</a>3 <a s=9>/\</a> z<a s=53>$</a>1 <m c=3>+</m> z<a s=53>$</a>2 <m c=3>+</m> z<a s=53>$</a>3 <m c=2>&lt;</m> <m c=1>&amp;</m>1}`</t>,
+  <a s=25>SUBGOAL_THEN</a> <t>`{<a s=36>vec</a> 0:<a s=11>real</a>^3,<a s=5>basis</a> 1,<a s=5>basis</a> 2,<a s=5>basis</a> 3} =
+                <a s=36>vec</a> 0 <a s=57>INSERT</a> {<a s=5>basis</a> i | 1 <m c=0>&lt;=</m> i <a s=9>/\</a> i <m c=0>&lt;=</m> <a s=10>dimindex</a>(:3)}`</t>
+  <a s=58>SUBST1_TAC</a> <a s=21>THENL</a> [<a s=12>REWRITE_TAC</a>[<a s=3>MOI_S3IN_STD_SB</a>]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=60>simplex</a>] <a s=18>THEN</a>
+    <a s=32>EXISTS_TAC</a> <t>`(<a s=36>vec</a> 0:<a s=11>real</a>^3) <a s=57>INSERT</a> {<a s=5>basis</a> i | 1 <m c=0>&lt;=</m> i <a s=9>/\</a> i <m c=0>&lt;=</m> <a s=10>dimindex</a>(:3)}`</t> <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=61>AFFINE_INDEPENDENT_STDBASIS</a>] <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=3>MOI_S3IN_STD_SB</a>] <a s=18>THEN</a>
+    <a s=39>SIMP_TAC</a>[<a s=62>CARD_CLAUSES</a>; <a s=63>FINITE_INSERT</a>; <a s=64>FINITE_EMPTY</a>] <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=16>IN_INSERT</a>; <a s=17>NOT_IN_EMPTY</a>; <a s=34>MOI_S3IN_STD_DISTINCT</a>] <a s=18>THEN</a>
+    <a s=65>CONV_TAC</a>(<a s=66>NUM_REDUCE_CONV</a> <a s=67>THENC</a> <a s=68>INT_REDUCE_CONV</a>);
+    <a s=12>REWRITE_TAC</a>[<a s=69>INTERIOR_STD_SIMPLEX</a>; <a s=13>DIMINDEX_3</a>; <a s=70>FORALL_3</a>; <a s=71>SUM_3</a>; <a s=14>EXTENSION</a>;
+                <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=72>CONJ_ASSOC</a>]]);;
+
+<c>(* A bounded set lies in the interior of a tetrahedron. *)</c>
+
+<k>let</k> <d s=73>MOI_S3IN_BIG_TET</d> = <a s=4>prove</a>
+ (<t>`<a s=74>!</a><v>s</v>:<a s=11>real</a>^3-&gt;bool. <a s=75>bounded</a> <v>s</v> <a s=76>==&gt;</a> <a s=77>?</a><v>k</v>. <m c=1>&amp;</m>3 <a s=46>simplex</a> <v>k</v> <a s=9>/\</a> <v>s</v> <a s=78>SUBSET</a> <a s=49>interior</a> <v>k</v>`</t>,
+  <a s=79>GEN_TAC</a> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=80>BOUNDED_POS</a>] <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`r:<a s=11>real</a>`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=35>~</a>(<m c=1>&amp;</m>12 <m c=4>*</m> r = <m c=1>&amp;</m>0) <a s=9>/\</a> <m c=1>&amp;</m>0 <m c=2>&lt;</m> <a s=84>inv</a>(<m c=1>&amp;</m>12 <m c=4>*</m> r)`</t> <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=59>CONJ_TAC</a> <a s=21>THENL</a> [<a s=85>ASM_REAL_ARITH_TAC</a>; <a s=86>MATCH_MP_TAC</a> <a s=87>REAL_LT_INV</a> <a s=18>THEN</a> <a s=85>ASM_REAL_ARITH_TAC</a>];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=32>EXISTS_TAC</a> <t>`<a s=88>IMAGE</a> (\<v>x</v>:<a s=11>real</a>^3. (<m c=1>&amp;</m>12 <m c=4>*</m> r) <a s=89>%</a> <v>x</v> <m c=3>+</m> (<m c=5>--</m>(<m c=1>&amp;</m>2 <m c=4>*</m> r)) <a s=89>%</a> <a s=36>vec</a> 1)
+                    (<a s=47>convex</a> <a s=48>hull</a> {<a s=36>vec</a> 0:<a s=11>real</a>^3,<a s=5>basis</a> 1,<a s=5>basis</a> 2,<a s=5>basis</a> 3})`</t> <a s=18>THEN</a>
+  <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=92>AFFINITY_SCALING_TRANSLATION</a>; <a s=93>IMAGE_o</a>; <a s=94>SIMPLEX_TRANSLATION_EQ</a>] <a s=18>THEN</a>
+    <a s=95>W</a>(<a s=27>MP_TAC</a> <a s=96>o</a> <a s=97>PART_MATCH</a> (<a s=98>lhand</a> <a s=96>o</a> <a s=99>rand</a>) <a s=100>SIMPLEX_LINEAR_IMAGE_EQ</a> <a s=96>o</a> snd) <a s=18>THEN</a>
+    <a s=101>ANTS_TAC</a> <a s=21>THENL</a>
+     [<a s=31>ASM_REWRITE_TAC</a>[<a s=102>LINEAR_SCALING</a>; <a s=103>VECTOR_MUL_LCANCEL</a>];
+      <a s=22>DISCH_THEN</a> <a s=58>SUBST1_TAC</a> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=43>MOI_S3IN_STD_TET</a>]];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=31>ASM_REWRITE_TAC</a>[<a s=104>INTERIOR_AFFINITY</a>; <a s=43>MOI_S3IN_STD_TET</a>] <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=105>SUBSET</a>; <a s=106>IN_IMAGE</a>; <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`y:<a s=11>real</a>^3`</t> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<m c=6>abs</m>((y:<a s=11>real</a>^3)<a s=53>$</a>1) <m c=0>&lt;=</m> r <a s=9>/\</a> <m c=6>abs</m>(y<a s=53>$</a>2) <m c=0>&lt;=</m> r <a s=9>/\</a> <m c=6>abs</m>(y<a s=53>$</a>3) <m c=0>&lt;=</m> r`</t>
+  <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=110>ASM_MESON_TAC</a>[<a s=111>COMPONENT_LE_NORM</a>; <a s=112>REAL_LE_TRANS</a>]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=32>EXISTS_TAC</a> <t>`<a s=84>inv</a>(<m c=1>&amp;</m>12 <m c=4>*</m> r) <a s=89>%</a> (y <m c=3>+</m> (<m c=1>&amp;</m>2 <m c=4>*</m> r) <a s=89>%</a> <a s=36>vec</a> 1):<a s=11>real</a>^3`</t> <a s=18>THEN</a>
+  <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=113>VECTOR_MUL_ASSOC</a>] <a s=18>THEN</a> <a s=114>ASM_SIMP_TAC</a>[<a s=115>REAL_MUL_RINV</a>] <a s=18>THEN</a> <a s=116>VECTOR_ARITH_TAC</a>;
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=117>VECTOR_MUL_COMPONENT</a>; <a s=118>VECTOR_ADD_COMPONENT</a>; <a s=119>VEC_COMPONENT</a>; <a s=120>REAL_MUL_RID</a>] <a s=18>THEN</a>
+  <a s=121>REPEAT</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=86>MATCH_MP_TAC</a> <a s=122>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=85>ASM_REAL_ARITH_TAC</a>;
+    <a s=86>MATCH_MP_TAC</a> <a s=122>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=85>ASM_REAL_ARITH_TAC</a>;
+    <a s=86>MATCH_MP_TAC</a> <a s=122>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=85>ASM_REAL_ARITH_TAC</a>;
+    <a s=12>REWRITE_TAC</a>[<a s=123>GSYM</a> <a s=124>REAL_ADD_LDISTRIB</a>] <a s=18>THEN</a>
+    <a s=86>MATCH_MP_TAC</a> <a s=125>REAL_LET_TRANS</a> <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`<a s=84>inv</a>(<m c=1>&amp;</m>12 <m c=4>*</m> r) <m c=4>*</m> (<m c=1>&amp;</m>9 <m c=4>*</m> r)`</t> <a s=18>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+     [<a s=86>MATCH_MP_TAC</a> <a s=126>REAL_LE_LMUL</a> <a s=18>THEN</a> <a s=85>ASM_REAL_ARITH_TAC</a>;
+      <a s=114>ASM_SIMP_TAC</a>[<a s=127>REAL_FIELD</a> <t>`<m c=1>&amp;</m>0 <m c=2>&lt;</m> r <a s=76>==&gt;</a> <a s=84>inv</a>(<m c=1>&amp;</m>12 <m c=4>*</m> r) <m c=4>*</m> (<m c=1>&amp;</m>9 <m c=4>*</m> r) = <m c=1>&amp;</m>3 <m c=7>/</m> <m c=1>&amp;</m>4`</t>] <a s=18>THEN</a>
+      <m c=8>REAL_ARITH_TAC</m>]]);;
+
+<c>(* Fine combinatorial triangulations of a tetrahedron: iterated barycentric *)</c>
+<c>(* subdivisions of its face complex.                                         *)</c>
+
+<k>let</k> <d s=132>MOI_S3IN_FINE_TRI</d> = <a s=4>prove</a>
+ (<t>`<a s=74>!</a>(<v>k</v>:<a s=11>real</a>^3-&gt;bool) <v>e</v>.
+     <m c=1>&amp;</m>3 <a s=46>simplex</a> <v>k</v> <a s=9>/\</a> <m c=1>&amp;</m>0 <m c=2>&lt;</m> <v>e</v>
+     <a s=76>==&gt;</a> <a s=77>?</a><v>t</v>. <a s=133>FINITE</a> <v>t</v> <a s=9>/\</a> <a s=134>lf_simplicial_complex</a> <v>t</v> <a s=9>/\</a>
+             <a s=135>combinatorial_manifold_with_boundary</a> 3 <v>t</v> <a s=9>/\</a> <a s=136>UNIONS</a> <v>t</v> = <v>k</v> <a s=9>/\</a>
+             (<a s=74>!</a><v>s</v>. <v>s</v> <a s=137>IN</a> <v>t</v> <a s=76>==&gt;</a> <a s=138>diameter</a> <v>s</v> <m c=2>&lt;</m> <v>e</v>)`</t>,
+  <a s=121>REPEAT</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=139>FIRST_ASSUM</a>(<a s=24>STRIP_ASSUME_TAC</a> <a s=96>o</a> <a s=140>MATCH_MP</a> <a s=141>MOI_FMB_FACE_COMPLEX</a>) <a s=18>THEN</a>
+  <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`{f:<a s=11>real</a>^3-&gt;bool | f <a s=143>face_of</a> k}`</t>; <t>`e:<a s=11>real</a>`</t>]
+    <a s=144>ITERATED_BARYCENTRIC_SUBDIVISION_FINE</a>) <a s=18>THEN</a>
+  <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=22>DISCH_THEN</a>(<a s=145>X_CHOOSE_TAC</a> <t>`n:num`</t>) <a s=18>THEN</a>
+  <a s=32>EXISTS_TAC</a> <t>`<a s=146>ITER</a> n <a s=147>barycentric_subdivision</a> {f:<a s=11>real</a>^3-&gt;bool | f <a s=143>face_of</a> k}`</t> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=74>!</a><v>m</v>. <a s=148>simplicial_complex</a> (<a s=146>ITER</a> <v>m</v> <a s=147>barycentric_subdivision</a> {f:<a s=11>real</a>^3-&gt;bool | f <a s=143>face_of</a> k}) <a s=9>/\</a>
+        <a s=135>combinatorial_manifold_with_boundary</a> 3
+          (<a s=146>ITER</a> <v>m</v> <a s=147>barycentric_subdivision</a> {f:<a s=11>real</a>^3-&gt;bool | f <a s=143>face_of</a> k}) <a s=9>/\</a>
+        <a s=136>UNIONS</a> (<a s=146>ITER</a> <v>m</v> <a s=147>barycentric_subdivision</a> {f:<a s=11>real</a>^3-&gt;bool | f <a s=143>face_of</a> k}) = k`</t>
+  (<a s=27>MP_TAC</a> <a s=96>o</a> <a s=149>SPEC</a> <t>`n:num`</t>) <a s=21>THENL</a>
+   [<a s=150>INDUCT_TAC</a> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=151>ITER</a>] <a s=21>THENL</a>
+     [<a s=114>ASM_SIMP_TAC</a>[<a s=152>MOI_FMB_FACE_COMPLEX_CMWB</a>];
+      <a s=114>ASM_SIMP_TAC</a>[<a s=153>BARYCENTRIC_SUBDIVISION_SIMPLICIAL_COMPLEX</a>; <a s=154>COMBINATORIAL_WB_BARYCENTRIC</a>;
+                   <a s=155>UNIONS_BARYCENTRIC_SUBDIVISION</a>; <a s=156>MOI_FMB_SC_LF</a>]];
+    <a s=22>DISCH_THEN</a>(<a s=24>STRIP_ASSUME_TAC</a> <a s=96>o</a> <a s=157>REWRITE_RULE</a>[<a s=158>MOI_SIMPLICIAL_COMPLEX_LF</a>]) <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* Finitely many components (copy of MOI_S5B_FINITE_COMPONENTS_UNIONS of    *)</c>
+<c>(* pc_moi_s35_minb, kept here to keep the load closure small).               *)</c>
+
+<k>let</k> <d s=159>MOI_S3IN_FINITE_COMPONENTS</d> = <a s=4>prove</a>
+ (<t>`<a s=74>!</a><v>f</v>:(<a s=11>real</a>^N-&gt;bool)-&gt;bool.
+     <a s=133>FINITE</a> <v>f</v> <a s=9>/\</a> (<a s=74>!</a><v>c</v>. <v>c</v> <a s=137>IN</a> <v>f</v> <a s=76>==&gt;</a> <a s=160>connected</a> <v>c</v>) <a s=76>==&gt;</a> <a s=133>FINITE</a> (<a s=161>components</a> (<a s=136>UNIONS</a> <v>f</v>))`</t>,
+  <a s=12>REWRITE_TAC</a>[<a s=162>IMP_CONJ</a>] <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=163>FINITE_INDUCT_STRONG</a> <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=164>UNIONS_0</a>; <a s=165>UNIONS_INSERT</a>; <a s=166>COMPONENTS_EMPTY</a>; <a s=64>FINITE_EMPTY</a>;
+              <a s=167>FORALL_IN_INSERT</a>] <a s=18>THEN</a>
+  <a s=121>REPEAT</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=168>FINITE_COMPONENTS_UNION</a> <a s=18>THEN</a>
+  <a s=59>CONJ_TAC</a> <a s=21>THENL</a> [<a s=29>ALL_TAC</a>; <a s=169>FIRST_X_ASSUM</a> <a s=86>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]] <a s=18>THEN</a>
+  <a s=170>ASM_CASES_TAC</a> <t>`x:<a s=11>real</a>^N-&gt;bool = {}`</t> <a s=18>THEN</a>
+  <a s=31>ASM_REWRITE_TAC</a>[<a s=166>COMPONENTS_EMPTY</a>; <a s=64>FINITE_EMPTY</a>] <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=161>components</a>(x:<a s=11>real</a>^N-&gt;bool) = {x}`</t> <a s=58>SUBST1_TAC</a> <a s=21>THENL</a>
+   [<a s=31>ASM_REWRITE_TAC</a>[<a s=171>COMPONENTS_EQ_SING</a>]; <a s=12>REWRITE_TAC</a>[<a s=172>FINITE_SING</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A compact set a in an open set v of real^3 has a finite                  *)</c>
+<c>(* combinatorial 3-manifold neighbourhood w with a SUBSET interior (UNIONS  *)</c>
+<c>(* w) and UNIONS w SUBSET v (given the manifold half of DERIVED_NBHD_       *)</c>
+<c>(* MANIFOLD): the second derived neighbourhood of the simplices meeting a   *)</c>
+<c>(* in a triangulation of a big tetrahedron k of mesh below half the        *)</c>
+<c>(* distance from a to the complement of v INTER interior k.                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=173>MOI_S3IN_NBHD</d> = <a s=4>prove</a>
+ (<t>`(<a s=74>!</a>(<v>t</v>:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <v>l</v>.
+       <a s=135>combinatorial_manifold_with_boundary</a> 3 <v>t</v> <a s=9>/\</a> <a s=174>simplicial_subcomplex</a> <v>l</v> <v>t</v>
+       <a s=76>==&gt;</a> <a s=135>combinatorial_manifold_with_boundary</a> 3 (<a s=175>derived_nbhd_complex</a> <v>t</v> <v>l</v>))
+   <a s=76>==&gt;</a> <a s=74>!</a>(<v>a</v>:<a s=11>real</a>^3-&gt;bool) <v>v</v>.
+         <a s=176>compact</a> <v>a</v> <a s=9>/\</a> <a s=177>open</a> <v>v</v> <a s=9>/\</a> <v>a</v> <a s=78>SUBSET</a> <v>v</v>
+         <a s=76>==&gt;</a> <a s=77>?</a><v>w</v>. <a s=133>FINITE</a> <v>w</v> <a s=9>/\</a> <a s=135>combinatorial_manifold_with_boundary</a> 3 <v>w</v> <a s=9>/\</a>
+                 <v>a</v> <a s=78>SUBSET</a> <a s=49>interior</a> (<a s=136>UNIONS</a> <v>w</v>) <a s=9>/\</a> <a s=136>UNIONS</a> <v>w</v> <a s=78>SUBSET</a> <v>v</v>`</t>,
+  <a s=22>DISCH_THEN</a>(<a s=178>LABEL_TAC</a> <g>"DNM"</g>) <a s=18>THEN</a> <a s=121>REPEAT</a> <a s=79>GEN_TAC</a> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+  <c>(* the big tetrahedron and the distance d *)</c>
+  <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`a:<a s=11>real</a>^3-&gt;bool`</t> <a s=73>MOI_S3IN_BIG_TET</a>) <a s=18>THEN</a>
+  <a s=101>ANTS_TAC</a> <a s=21>THENL</a> [<a s=114>ASM_SIMP_TAC</a>[<a s=180>COMPACT_IMP_BOUNDED</a>]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`k:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+  <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`a:<a s=11>real</a>^3-&gt;bool`</t>; <t>`(:<a s=11>real</a>^3) <a s=181>DIFF</a> (v <a s=182>INTER</a> <a s=49>interior</a> k)`</t>]
+    <a s=183>SEPARATE_COMPACT_CLOSED</a>) <a s=18>THEN</a>
+  <a s=101>ANTS_TAC</a> <a s=21>THENL</a>
+   [<a s=31>ASM_REWRITE_TAC</a>[<a s=123>GSYM</a> <a s=184>OPEN_CLOSED</a>] <a s=18>THEN</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+     [<a s=86>MATCH_MP_TAC</a> <a s=185>OPEN_INTER</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[<a s=186>OPEN_INTERIOR</a>];
+      <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a>
+       [<t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> v`</t>; <t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> <a s=49>interior</a> k`</t>] <a s=18>THEN</a>
+      <a s=189>SET_TAC</a>[]];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=190>IN_DIFF</a>; <a s=191>IN_UNIV</a>; <a s=192>IN_INTER</a>] <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`d:<a s=11>real</a>`</t> (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a> (<a s=178>LABEL_TAC</a> <g>"D"</g>))) <a s=18>THEN</a>
+  <c>(* the fine triangulation t of k *)</c>
+  <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`k:<a s=11>real</a>^3-&gt;bool`</t>; <t>`d <m c=7>/</m> <m c=1>&amp;</m>2`</t>] <a s=132>MOI_S3IN_FINE_TRI</a>) <a s=18>THEN</a>
+  <a s=101>ANTS_TAC</a> <a s=21>THENL</a> [<a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=85>ASM_REAL_ARITH_TAC</a>; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a>
+    (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a> (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a>
+    (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a> (<a s=178>LABEL_TAC</a> <g>"MESH"</g>)))))) <a s=18>THEN</a>
+  <c>(* the subcomplex l of the simplices meeting a and their faces *)</c>
+  <a s=195>ABBREV_TAC</a> <t>`l = {f:<a s=11>real</a>^3-&gt;bool | <a s=77>?</a><v>s</v>. <v>s</v> <a s=137>IN</a> t <a s=9>/\</a> <a s=35>~</a>(<v>s</v> <a s=182>INTER</a> a = {}) <a s=9>/\</a> f <a s=143>face_of</a> <v>s</v>}`</t> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=174>simplicial_subcomplex</a> (l:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) t`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=196>EXPAND_TAC</a> <g>"l"</g> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=197>simplicial_subcomplex</a>; <a s=105>SUBSET</a>; <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+     [<a s=19>X_GEN_TAC</a> <t>`f:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a>
+      <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+      <a s=86>MATCH_MP_TAC</a> <a s=198>MOI_FM3_LF_FACE</a> <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a>
+      <a s=31>ASM_REWRITE_TAC</a>[];
+      <a s=187>MAP_EVERY</a> <a s=19>X_GEN_TAC</a> [<t>`g:<a s=11>real</a>^3-&gt;bool`</t>; <t>`f:<a s=11>real</a>^3-&gt;bool`</t>] <a s=18>THEN</a>
+      <a s=22>DISCH_THEN</a>(<a s=193>CONJUNCTS_THEN2</a> (<a s=23>X_CHOOSE_THEN</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>)
+        <a s=194>ASSUME_TAC</a>) <a s=18>THEN</a>
+      <a s=32>EXISTS_TAC</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=86>MATCH_MP_TAC</a> <a s=199>FACE_OF_TRANS</a> <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`g:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a>
+      <a s=31>ASM_REWRITE_TAC</a>[]];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> <a s=136>UNIONS</a> l`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=105>SUBSET</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`x:<a s=11>real</a>^3`</t> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> <a s=136>UNIONS</a> t`</t> <a s=27>MP_TAC</a> <a s=21>THENL</a>
+     [<a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`k:<a s=11>real</a>^3-&gt;bool`</t> <a s=200>INTERIOR_SUBSET</a>) <a s=18>THEN</a>
+      <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> a`</t>; <t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> <a s=49>interior</a> k`</t>] <a s=18>THEN</a>
+      <a s=189>SET_TAC</a>[];
+      <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=201>IN_UNIONS</a>] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`sg:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=32>EXISTS_TAC</a> <t>`sg:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=196>EXPAND_TAC</a> <g>"l"</g> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a>
+    <a s=32>EXISTS_TAC</a> <t>`sg:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+     [<a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> sg`</t>; <t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> a`</t>] <a s=18>THEN</a> <a s=189>SET_TAC</a>[];
+      <a s=86>MATCH_MP_TAC</a> <a s=202>FACE_OF_REFL</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=203>MOI_FM3_LF_CONVEX</a> <a s=18>THEN</a>
+      <a s=32>EXISTS_TAC</a> <t>`t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* the second derived t2 *)</c>
+  <a s=195>ABBREV_TAC</a>
+   <t>`t2 = <a s=147>barycentric_subdivision</a> (<a s=147>barycentric_subdivision</a> (t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool))`</t> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=133>FINITE</a> (t2:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=9>/\</a> <a s=134>lf_simplicial_complex</a> t2 <a s=9>/\</a> <a s=136>UNIONS</a> t2 = k <a s=9>/\</a>
+    (<a s=74>!</a><v>r</v>. <v>r</v> <a s=137>IN</a> t2 <a s=9>/\</a> <a s=35>~</a>(<v>r</v> = {}) <a s=76>==&gt;</a> <a s=77>?</a><v>s</v>. <v>s</v> <a s=137>IN</a> t <a s=9>/\</a> <v>r</v> <a s=78>SUBSET</a> <v>s</v>)`</t>
+  (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a> (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a>
+    (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a> (<a s=178>LABEL_TAC</a> <g>"REF"</g>)))) <a s=21>THENL</a>
+   [<a s=196>EXPAND_TAC</a> <g>"t2"</g> <a s=18>THEN</a>
+    <a s=114>ASM_SIMP_TAC</a>[<a s=204>MOI_BAR_SUBDIVISION_FINITE</a>; <a s=205>BARYCENTRIC_SUBDIVISION_LF</a>;
+                 <a s=155>UNIONS_BARYCENTRIC_SUBDIVISION</a>] <a s=18>THEN</a>
+    <a s=19>X_GEN_TAC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+    <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`<a s=147>barycentric_subdivision</a> (t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t>
+      <a s=206>BARYCENTRIC_SUBDIVISION_REFINES</a>) <a s=18>THEN</a>
+    <a s=114>ASM_SIMP_TAC</a>[<a s=205>BARYCENTRIC_SUBDIVISION_LF</a>] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=27>MP_TAC</a> <a s=96>o</a> <a s=149>SPEC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=96>o</a> <a s=207>CONJUNCT1</a>) <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`r1:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=206>BARYCENTRIC_SUBDIVISION_REFINES</a>) <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=27>MP_TAC</a> <a s=96>o</a> <a s=149>SPEC</a> <t>`r1:<a s=11>real</a>^3-&gt;bool`</t> <a s=96>o</a> <a s=207>CONJUNCT1</a>) <a s=18>THEN</a>
+    <a s=101>ANTS_TAC</a> <a s=21>THENL</a>
+     [<a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`<a s=35>~</a>(r:<a s=11>real</a>^3-&gt;bool = {})`</t>; <t>`(r:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> r1`</t>] <a s=18>THEN</a>
+      <a s=189>SET_TAC</a>[];
+      <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=86>MATCH_MP_TAC</a> <a s=208>MONO_EXISTS</a> <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(r:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> r1`</t>; <t>`(r1:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> s`</t>] <a s=18>THEN</a>
+    <a s=189>SET_TAC</a>[];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* the neighbourhood complex *)</c>
+  <a s=32>EXISTS_TAC</a> <t>`<a s=175>derived_nbhd_complex</a> (t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) l`</t> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=135>combinatorial_manifold_with_boundary</a> 3 (<a s=175>derived_nbhd_complex</a> (t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) l)`</t>
+  (<k>fun</k> th -&gt; <a s=12>REWRITE_TAC</a>[<a href="#L260">th</a>]) <a s=21>THENL</a>
+   [<a s=209>USE_THEN</a> <g>"DNM"</g> <a s=86>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=175>derived_nbhd_complex</a> (t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) l =
+    {s | <a s=77>?</a><v>r</v>. <v>r</v> <a s=137>IN</a> t2 <a s=9>/\</a> <a s=35>~</a>(<v>r</v> <a s=182>INTER</a> <a s=136>UNIONS</a> l = {}) <a s=9>/\</a> s <a s=143>face_of</a> <v>r</v>}`</t>
+  <a s=58>SUBST1_TAC</a> <a s=21>THENL</a>
+   [<a s=196>EXPAND_TAC</a> <g>"t2"</g> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=210>derived_nbhd_complex</a>]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=121>REPEAT</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<c>(* finite *)</c>
+    <a s=86>MATCH_MP_TAC</a> <a s=211>FINITE_SUBSET</a> <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`t2:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[<a s=105>SUBSET</a>; <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=86>MATCH_MP_TAC</a> <a s=198>MOI_FM3_LF_FACE</a> <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[];
+    <c>(* a is inside the interior: an open star argument in t2 *)</c>
+    <a s=12>REWRITE_TAC</a>[<a s=105>SUBSET</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`x:<a s=11>real</a>^3`</t> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a>
+     <t>`<a s=49>interior</a> k <a s=181>DIFF</a> <a s=136>UNIONS</a> {r | r <a s=137>IN</a> t2 <a s=9>/\</a> <a s=35>~</a>((x:<a s=11>real</a>^3) <a s=137>IN</a> r)} <a s=78>SUBSET</a>
+      <a s=49>interior</a> (<a s=136>UNIONS</a> {s | <a s=77>?</a><v>r</v>. <v>r</v> <a s=137>IN</a> (t2:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=9>/\</a>
+                                <a s=35>~</a>(<v>r</v> <a s=182>INTER</a> <a s=136>UNIONS</a> l = {}) <a s=9>/\</a> s <a s=143>face_of</a> <v>r</v>})`</t>
+    <a s=27>MP_TAC</a> <a s=21>THENL</a>
+     [<a s=86>MATCH_MP_TAC</a> <a s=212>INTERIOR_MAXIMAL</a> <a s=18>THEN</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+       [<a s=12>REWRITE_TAC</a>[<a s=105>SUBSET</a>; <a s=190>IN_DIFF</a>; <a s=201>IN_UNIONS</a>; <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a>
+        <a s=19>X_GEN_TAC</a> <t>`p:<a s=11>real</a>^3`</t> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+        <a s=25>SUBGOAL_THEN</a> <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> <a s=136>UNIONS</a> t2`</t> <a s=27>MP_TAC</a> <a s=21>THENL</a>
+         [<a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`k:<a s=11>real</a>^3-&gt;bool`</t> <a s=200>INTERIOR_SUBSET</a>) <a s=18>THEN</a>
+          <a s=188>UNDISCH_TAC</a> <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> <a s=49>interior</a> k`</t> <a s=18>THEN</a> <a s=189>SET_TAC</a>[];
+          <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+        <a s=12>REWRITE_TAC</a>[<a s=201>IN_UNIONS</a>] <a s=18>THEN</a>
+        <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+        <a s=25>SUBGOAL_THEN</a> <t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> r`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+         [<a s=213>ASM_SMT_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+        <a s=32>EXISTS_TAC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+        <a s=32>EXISTS_TAC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+         [<a s=12>REWRITE_TAC</a>[<a s=123>GSYM</a> <a s=214>MEMBER_NOT_EMPTY</a>; <a s=192>IN_INTER</a>] <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`x:<a s=11>real</a>^3`</t> <a s=18>THEN</a>
+          <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+          <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> a`</t>; <t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> <a s=136>UNIONS</a> l`</t>] <a s=18>THEN</a>
+          <a s=189>SET_TAC</a>[];
+          <a s=86>MATCH_MP_TAC</a> <a s=202>FACE_OF_REFL</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=203>MOI_FM3_LF_CONVEX</a> <a s=18>THEN</a>
+          <a s=32>EXISTS_TAC</a> <t>`t2:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]];
+        <a s=86>MATCH_MP_TAC</a> <a s=215>OPEN_DIFF</a> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=186>OPEN_INTERIOR</a>] <a s=18>THEN</a>
+        <a s=86>MATCH_MP_TAC</a> <a s=216>CLOSED_UNIONS</a> <a s=18>THEN</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+         [<a s=114>ASM_SIMP_TAC</a>[<a s=217>FINITE_RESTRICT</a>];
+          <a s=12>REWRITE_TAC</a>[<a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+          <a s=86>MATCH_MP_TAC</a> <a s=218>COMPACT_IMP_CLOSED</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=219>MOI_FM3_LF_COMPACT</a> <a s=18>THEN</a>
+          <a s=32>EXISTS_TAC</a> <t>`t2:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]]];
+      <a s=86>MATCH_MP_TAC</a>(<a s=220>SET_RULE</a> <t>`<a s=74>!</a><v>x</v>:<a s=11>real</a>^3 a b. <v>x</v> <a s=137>IN</a> a <a s=76>==&gt;</a> a <a s=78>SUBSET</a> b <a s=76>==&gt;</a> <v>x</v> <a s=137>IN</a> b`</t>) <a s=18>THEN</a>
+      <a s=12>REWRITE_TAC</a>[<a s=190>IN_DIFF</a>; <a s=201>IN_UNIONS</a>; <a s=15>IN_ELIM_THM</a>; <a s=221>NOT_EXISTS_THM</a>] <a s=18>THEN</a>
+      <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+       [<a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> a`</t>; <t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> <a s=49>interior</a> k`</t>] <a s=18>THEN</a>
+        <a s=189>SET_TAC</a>[];
+        <a s=222>MESON_TAC</a>[]]];
+    <c>(* UNIONS w SUBSET v: points of w are within 2 mesh of a *)</c>
+    <a s=12>REWRITE_TAC</a>[<a s=105>SUBSET</a>; <a s=201>IN_UNIONS</a>; <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`p:<a s=11>real</a>^3`</t> <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`s:<a s=11>real</a>^3-&gt;bool`</t> (<a s=193>CONJUNCTS_THEN2</a>
+      (<a s=23>X_CHOOSE_THEN</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=194>ASSUME_TAC</a>)) <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> r`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+     [<a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`r:<a s=11>real</a>^3-&gt;bool`</t>; <t>`s:<a s=11>real</a>^3-&gt;bool`</t>] <a s=223>FACE_OF_IMP_SUBSET</a>) <a s=18>THEN</a>
+      <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=188>UNDISCH_TAC</a> <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> s`</t> <a s=18>THEN</a> <a s=189>SET_TAC</a>[];
+      <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=209>USE_THEN</a> <g>"REF"</g> (<a s=27>MP_TAC</a> <a s=96>o</a> <a s=149>SPEC</a> <t>`r:<a s=11>real</a>^3-&gt;bool`</t>) <a s=18>THEN</a>
+    <a s=101>ANTS_TAC</a> <a s=21>THENL</a>
+     [<a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=188>UNDISCH_TAC</a> <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> r`</t> <a s=18>THEN</a> <a s=189>SET_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`tau:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=188>UNDISCH_TAC</a> <t>`<a s=35>~</a>((r:<a s=11>real</a>^3-&gt;bool) <a s=182>INTER</a> <a s=136>UNIONS</a> l = {})`</t> <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=123>GSYM</a> <a s=214>MEMBER_NOT_EMPTY</a>; <a s=192>IN_INTER</a>] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`y:<a s=11>real</a>^3`</t> (<a s=193>CONJUNCTS_THEN2</a> <a s=194>ASSUME_TAC</a> <a s=27>MP_TAC</a>)) <a s=18>THEN</a>
+    <a s=196>EXPAND_TAC</a> <g>"l"</g> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=201>IN_UNIONS</a>; <a s=15>IN_ELIM_THM</a>] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`f:<a s=11>real</a>^3-&gt;bool`</t> (<a s=193>CONJUNCTS_THEN2</a>
+      (<a s=23>X_CHOOSE_THEN</a> <t>`sg:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=194>ASSUME_TAC</a>)) <a s=18>THEN</a>
+    <a s=188>UNDISCH_TAC</a> <t>`<a s=35>~</a>((sg:<a s=11>real</a>^3-&gt;bool) <a s=182>INTER</a> a = {})`</t> <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=123>GSYM</a> <a s=214>MEMBER_NOT_EMPTY</a>; <a s=192>IN_INTER</a>] <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`z:<a s=11>real</a>^3`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`(y:<a s=11>real</a>^3) <a s=137>IN</a> tau <a s=9>/\</a> (p:<a s=11>real</a>^3) <a s=137>IN</a> tau <a s=9>/\</a> (y:<a s=11>real</a>^3) <a s=137>IN</a> sg`</t>
+    <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+     [<a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`sg:<a s=11>real</a>^3-&gt;bool`</t>; <t>`f:<a s=11>real</a>^3-&gt;bool`</t>] <a s=223>FACE_OF_IMP_SUBSET</a>) <a s=18>THEN</a>
+      <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a>
+       [<t>`(y:<a s=11>real</a>^3) <a s=137>IN</a> r`</t>; <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> r`</t>; <t>`(y:<a s=11>real</a>^3) <a s=137>IN</a> f`</t>;
+        <t>`(r:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> tau`</t>] <a s=18>THEN</a>
+      <a s=189>SET_TAC</a>[];
+      <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`<a s=75>bounded</a> (tau:<a s=11>real</a>^3-&gt;bool) <a s=9>/\</a> <a s=75>bounded</a> (sg:<a s=11>real</a>^3-&gt;bool)`</t>
+    <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+     [<a s=59>CONJ_TAC</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=180>COMPACT_IMP_BOUNDED</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=219>MOI_FM3_LF_COMPACT</a> <a s=18>THEN</a>
+      <a s=32>EXISTS_TAC</a> <t>`t:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[];
+      <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`<m c=9>dist</m>(y:<a s=11>real</a>^3,p) <m c=0>&lt;=</m> <a s=138>diameter</a>(tau:<a s=11>real</a>^3-&gt;bool) <a s=9>/\</a>
+                  <m c=9>dist</m>(z:<a s=11>real</a>^3,y) <m c=0>&lt;=</m> <a s=138>diameter</a>(sg:<a s=11>real</a>^3-&gt;bool)`</t> <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+     [<a s=59>CONJ_TAC</a> <a s=18>THEN</a> <a s=12>REWRITE_TAC</a>[<m c=10>dist</m>] <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=228>DIAMETER_BOUNDED_BOUND</a> <a s=18>THEN</a>
+      <a s=31>ASM_REWRITE_TAC</a>[];
+      <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`<a s=138>diameter</a>(tau:<a s=11>real</a>^3-&gt;bool) <m c=2>&lt;</m> d <m c=7>/</m> <m c=1>&amp;</m>2 <a s=9>/\</a> <a s=138>diameter</a>(sg:<a s=11>real</a>^3-&gt;bool) <m c=2>&lt;</m> d <m c=7>/</m> <m c=1>&amp;</m>2`</t>
+    <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+     [<a s=59>CONJ_TAC</a> <a s=18>THEN</a> <a s=209>USE_THEN</a> <g>"MESH"</g> <a s=86>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=170>ASM_CASES_TAC</a> <t>`(p:<a s=11>real</a>^3) <a s=137>IN</a> v`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=209>USE_THEN</a> <g>"D"</g> (<a s=27>MP_TAC</a> <a s=96>o</a> <a s=229>SPECL</a> [<t>`z:<a s=11>real</a>^3`</t>; <t>`p:<a s=11>real</a>^3`</t>]) <a s=18>THEN</a>
+    <a s=101>ANTS_TAC</a> <a s=21>THENL</a> [<a s=31>ASM_REWRITE_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`z:<a s=11>real</a>^3`</t>; <t>`y:<a s=11>real</a>^3`</t>; <t>`p:<a s=11>real</a>^3`</t>] <m c=11>DIST_TRIANGLE</m>) <a s=18>THEN</a>
+    <a s=85>ASM_REAL_ARITH_TAC</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The complex boundary of a finite combinatorial 3-manifold               *)</c>
+<c>(* neighbourhood separates (the interior of UNIONS w is UNIONS w minus the *)</c>
+<c>(* complex boundary), and the final assembly with 30.2.                     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=232>MOI_S3IN_SEPARATION</d> = <a s=4>prove</a>
+ (<t>`<a s=74>!</a>(<v>w</v>:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <v>a</v> <v>b</v> <v>v</v>.
+     <a s=133>FINITE</a> <v>w</v> <a s=9>/\</a> <a s=135>combinatorial_manifold_with_boundary</a> 3 <v>w</v> <a s=9>/\</a>
+     <v>a</v> <a s=78>SUBSET</a> <a s=49>interior</a> (<a s=136>UNIONS</a> <v>w</v>) <a s=9>/\</a> <a s=136>UNIONS</a> <v>w</v> <a s=78>SUBSET</a> <v>v</v> <a s=9>/\</a> <a s=233>DISJOINT</a> <v>v</v> <v>b</v>
+     <a s=76>==&gt;</a> <a s=176>compact</a> (<a s=234>complex_boundary</a> <v>w</v>) <a s=9>/\</a> <a s=234>complex_boundary</a> <v>w</v> <a s=78>SUBSET</a> <v>v</v> <a s=9>/\</a>
+         <a s=233>DISJOINT</a> (<a s=234>complex_boundary</a> <v>w</v>) <v>a</v> <a s=9>/\</a>
+         <a s=133>FINITE</a> (<a s=161>components</a> (<a s=234>complex_boundary</a> <v>w</v>)) <a s=9>/\</a>
+         <a s=235>euclidean_separates</a> (<a s=234>complex_boundary</a> <v>w</v>) <v>a</v> <v>b</v>`</t>,
+  <a s=121>REPEAT</a> <a s=79>GEN_TAC</a> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=134>lf_simplicial_complex</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=110>ASM_MESON_TAC</a>[<a s=236>combinatorial_manifold_with_boundary</a>]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=237>MOI_FM3_BC_SUBCOMPLEX</a>) <a s=18>THEN</a>
+  <a s=31>ASM_REWRITE_TAC</a>[<a s=197>simplicial_subcomplex</a>] <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=133>FINITE</a> (<a s=238>boundary_complex</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool))`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=86>MATCH_MP_TAC</a> <a s=211>FINITE_SUBSET</a> <a s=18>THEN</a> <a s=32>EXISTS_TAC</a> <t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=176>compact</a> (<a s=136>UNIONS</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool))`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=86>MATCH_MP_TAC</a> <a s=239>COMPACT_UNIONS</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=19>X_GEN_TAC</a> <t>`q:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=219>MOI_FM3_LF_COMPACT</a> <a s=18>THEN</a>
+    <a s=32>EXISTS_TAC</a> <t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> <a s=136>UNIONS</a> w <a s=9>/\</a>
+    <a s=176>compact</a> (<a s=234>complex_boundary</a> w) <a s=9>/\</a> <a s=133>FINITE</a> (<a s=161>components</a> (<a s=234>complex_boundary</a> w))`</t>
+  <a s=24>STRIP_ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=188>UNDISCH_TAC</a> <t>`<a s=136>UNIONS</a> (<a s=238>boundary_complex</a> w) = <a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t> <a s=18>THEN</a>
+    <a s=22>DISCH_THEN</a>(<a s=58>SUBST1_TAC</a> <a s=96>o</a> <a s=240>SYM</a>) <a s=18>THEN</a> <a s=121>REPEAT</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+     [<a s=86>MATCH_MP_TAC</a> <a s=241>SUBSET_UNIONS</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[];
+      <a s=86>MATCH_MP_TAC</a> <a s=239>COMPACT_UNIONS</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=19>X_GEN_TAC</a> <t>`q:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=219>MOI_FM3_LF_COMPACT</a> <a s=18>THEN</a>
+      <a s=32>EXISTS_TAC</a> <t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(q:<a s=11>real</a>^3-&gt;bool) <a s=137>IN</a> <a s=238>boundary_complex</a> w`</t>;
+                             <t>`<a s=238>boundary_complex</a> w <a s=78>SUBSET</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t>] <a s=18>THEN</a>
+      <a s=189>SET_TAC</a>[];
+      <a s=86>MATCH_MP_TAC</a> <a s=159>MOI_S3IN_FINITE_COMPONENTS</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=19>X_GEN_TAC</a> <t>`q:<a s=11>real</a>^3-&gt;bool`</t> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=18>THEN</a> <a s=86>MATCH_MP_TAC</a> <a s=242>CONVEX_CONNECTED</a> <a s=18>THEN</a>
+      <a s=86>MATCH_MP_TAC</a> <a s=203>MOI_FM3_LF_CONVEX</a> <a s=18>THEN</a>
+      <a s=32>EXISTS_TAC</a> <t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(q:<a s=11>real</a>^3-&gt;bool) <a s=137>IN</a> <a s=238>boundary_complex</a> w`</t>;
+                             <t>`<a s=238>boundary_complex</a> w <a s=78>SUBSET</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t>] <a s=18>THEN</a>
+      <a s=189>SET_TAC</a>[]];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=233>DISJOINT</a> (<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)) a`</t> <a s=194>ASSUME_TAC</a> <a s=21>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=243>DISJOINT</a>; <a s=14>EXTENSION</a>; <a s=192>IN_INTER</a>; <a s=17>NOT_IN_EMPTY</a>] <a s=18>THEN</a>
+    <a s=19>X_GEN_TAC</a> <t>`x:<a s=11>real</a>^3`</t> <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+    <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t>; <t>`x:<a s=11>real</a>^3`</t>] <a s=244>MOI_FM3_CB_NOT_INTERIOR</a>) <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a> [<t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> a`</t>;
+                           <t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> <a s=49>interior</a> (<a s=136>UNIONS</a> w)`</t>] <a s=18>THEN</a>
+    <a s=189>SET_TAC</a>[];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a>
+     [<t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> <a s=136>UNIONS</a> w`</t>;
+      <t>`<a s=136>UNIONS</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> v`</t>] <a s=18>THEN</a>
+    <a s=189>SET_TAC</a>[];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=245>euclidean_separates</a>] <a s=18>THEN</a>
+  <a s=187>MAP_EVERY</a> <a s=32>EXISTS_TAC</a> [<t>`<a s=49>interior</a> (<a s=136>UNIONS</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool))`</t>;
+                        <t>`(:<a s=11>real</a>^3) <a s=181>DIFF</a> <a s=136>UNIONS</a> w`</t>] <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=186>OPEN_INTERIOR</a>] <a s=18>THEN</a> <a s=121>REPEAT</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=123>GSYM</a> <a s=246>closed</a>] <a s=18>THEN</a> <a s=114>ASM_SIMP_TAC</a>[<a s=218>COMPACT_IMP_CLOSED</a>];
+    <a s=27>MP_TAC</a>(<a s=179>ISPEC</a> <t>`<a s=136>UNIONS</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t> <a s=200>INTERIOR_SUBSET</a>) <a s=18>THEN</a> <a s=189>SET_TAC</a>[];
+    <a s=247>GEN_REWRITE_TAC</a> <a s=248>I</a> [<a s=14>EXTENSION</a>] <a s=18>THEN</a> <a s=19>X_GEN_TAC</a> <t>`x:<a s=11>real</a>^3`</t> <a s=18>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=249>IN_UNION</a>; <a s=190>IN_DIFF</a>; <a s=191>IN_UNIV</a>] <a s=18>THEN</a>
+    <a s=170>ASM_CASES_TAC</a> <t>`(x:<a s=11>real</a>^3) <a s=137>IN</a> <a s=136>UNIONS</a> w`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[] <a s=21>THENL</a>
+     [<a s=20>EQ_TAC</a> <a s=18>THEN</a> <a s=107>DISCH_TAC</a> <a s=21>THENL</a>
+       [<a s=107>DISCH_TAC</a> <a s=18>THEN</a>
+        <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t>; <t>`x:<a s=11>real</a>^3`</t>] <a s=244>MOI_FM3_CB_NOT_INTERIOR</a>) <a s=18>THEN</a>
+        <a s=31>ASM_REWRITE_TAC</a>[];
+        <a s=86>MATCH_MP_TAC</a> <a s=250>MOI_FM3_NOT_CB_INTERIOR</a> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[]];
+      <a s=188>UNDISCH_TAC</a> <t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> <a s=136>UNIONS</a> w`</t> <a s=18>THEN</a>
+      <a s=188>UNDISCH_TAC</a> <t>`<a s=35>~</a>((x:<a s=11>real</a>^3) <a s=137>IN</a> <a s=136>UNIONS</a> w)`</t> <a s=18>THEN</a> <a s=189>SET_TAC</a>[]];
+    <a s=31>ASM_REWRITE_TAC</a>[];
+    <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a>
+     [<t>`<a s=136>UNIONS</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> v`</t>; <t>`<a s=233>DISJOINT</a> (v:<a s=11>real</a>^3-&gt;bool) b`</t>] <a s=18>THEN</a>
+    <a s=189>SET_TAC</a>[]]);;
+
+<c>(* The main theorem: an initial separating surface. *)</c>
+
+<k>let</k> <d s=251>INIT_SURFACE</d> = <a s=4>prove</a>
+ (<a s=252>MOI_S30_INIT_SURFACE</a>,
+  <a s=22>DISCH_THEN</a>(<a s=193>CONJUNCTS_THEN2</a> (<a s=178>LABEL_TAC</a> <g>"302"</g>) <a s=194>ASSUME_TAC</a>) <a s=18>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=74>!</a>(<v>t</v>:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <v>l</v>.
+       <a s=135>combinatorial_manifold_with_boundary</a> 3 <v>t</v> <a s=9>/\</a> <a s=174>simplicial_subcomplex</a> <v>l</v> <v>t</v>
+       <a s=76>==&gt;</a> <a s=135>combinatorial_manifold_with_boundary</a> 3 (<a s=175>derived_nbhd_complex</a> <v>t</v> <v>l</v>)`</t>
+  (<a s=178>LABEL_TAC</a> <g>"DNM1"</g>) <a s=21>THENL</a>
+   [<a s=169>FIRST_X_ASSUM</a>(<k>fun</k> th -&gt; <a s=222>MESON_TAC</a>[<a href="#L456">th</a>]); <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=187>MAP_EVERY</a> <a s=19>X_GEN_TAC</a> [<t>`a:<a s=11>real</a>^3-&gt;bool`</t>; <t>`b:<a s=11>real</a>^3-&gt;bool`</t>; <t>`v:<a s=11>real</a>^3-&gt;bool`</t>] <a s=18>THEN</a>
+  <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=209>USE_THEN</a> <g>"DNM1"</g> (<a s=27>MP_TAC</a> <a s=96>o</a> <a s=229>SPECL</a> [<t>`a:<a s=11>real</a>^3-&gt;bool`</t>; <t>`v:<a s=11>real</a>^3-&gt;bool`</t>] <a s=96>o</a>
+                   <a s=140>MATCH_MP</a> <a s=173>MOI_S3IN_NBHD</a>) <a s=18>THEN</a>
+  <a s=101>ANTS_TAC</a> <a s=21>THENL</a> [<a s=31>ASM_REWRITE_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+  <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool`</t>; <t>`a:<a s=11>real</a>^3-&gt;bool`</t>; <t>`b:<a s=11>real</a>^3-&gt;bool`</t>;
+                 <t>`v:<a s=11>real</a>^3-&gt;bool`</t>] <a s=232>MOI_S3IN_SEPARATION</a>) <a s=18>THEN</a>
+  <a s=101>ANTS_TAC</a> <a s=21>THENL</a> [<a s=31>ASM_REWRITE_TAC</a>[]; <a s=30>STRIP_TAC</a>] <a s=18>THEN</a>
+  <c>(* 30.2 in real^3 *)</c>
+  <a s=209>USE_THEN</a> <g>"302"</g> (<a s=27>MP_TAC</a> <a s=96>o</a> <a s=229>SPECL</a> [<t>`(:<a s=11>real</a>^3)`</t>; <t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t>;
+                                  <t>`a:<a s=11>real</a>^3-&gt;bool`</t>; <t>`b:<a s=11>real</a>^3-&gt;bool`</t>] <a s=96>o</a>
+                  <a s=157>REWRITE_RULE</a>[<a s=253>MOISE_302_STATEMENT</a>]) <a s=18>THEN</a>
+  <a s=12>REWRITE_TAC</a>[<a s=254>SUBTOPOLOGY_UNIV</a>; <a s=123>GSYM</a> <a s=255>CLOSED_IN</a>; <a s=256>separates_in</a>; <a s=123>GSYM</a> <a s=257>OPEN_IN</a>;
+              <a s=123>GSYM</a> <a s=245>euclidean_separates</a>] <a s=18>THEN</a>
+  <a s=101>ANTS_TAC</a> <a s=21>THENL</a>
+   [<a s=114>ASM_SIMP_TAC</a>[<a s=258>OPEN_UNIV</a>; <a s=259>CONVEX_IMP_SIMPLY_CONNECTED</a>; <a s=260>CONVEX_UNIV</a>; <a s=218>COMPACT_IMP_CLOSED</a>] <a s=18>THEN</a>
+    <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a>
+     [<t>`(a:<a s=11>real</a>^3-&gt;bool) <a s=78>SUBSET</a> v`</t>; <t>`<a s=233>DISJOINT</a> (v:<a s=11>real</a>^3-&gt;bool) b`</t>;
+      <t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> v`</t>] <a s=18>THEN</a>
+    <a s=189>SET_TAC</a>[];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=23>X_CHOOSE_THEN</a> <t>`d:<a s=11>real</a>^3-&gt;bool`</t> <a s=24>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+  <c>(* the surface of the component d *)</c>
+  <a s=27>MP_TAC</a>(<a s=140>MATCH_MP</a> <a s=261>BOUNDARY_COMPLEX_SURFACE</a>
+    (<a s=262>ASSUME</a> <t>`<a s=135>combinatorial_manifold_with_boundary</a> 3 (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t>)) <a s=18>THEN</a>
+  <a s=22>DISCH_THEN</a>(<a s=27>MP_TAC</a> <a s=96>o</a> <a s=149>SPEC</a> <t>`d:<a s=11>real</a>^3-&gt;bool`</t> <a s=96>o</a> <a s=263>last</a> <a s=96>o</a> <a s=264>CONJUNCTS</a>) <a s=18>THEN</a>
+  <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=30>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=32>EXISTS_TAC</a> <t>`{s | s <a s=137>IN</a> w <a s=9>/\</a> s <a s=78>SUBSET</a> (d:<a s=11>real</a>^3-&gt;bool)}`</t> <a s=18>THEN</a>
+  <a s=114>ASM_SIMP_TAC</a>[<a s=217>FINITE_RESTRICT</a>] <a s=18>THEN</a> <a s=121>REPEAT</a> <a s=59>CONJ_TAC</a> <a s=21>THENL</a>
+   [<a s=86>MATCH_MP_TAC</a> <a s=265>IN_COMPONENTS_CONNECTED</a> <a s=18>THEN</a>
+    <a s=32>EXISTS_TAC</a> <t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[];
+    <a s=86>MATCH_MP_TAC</a> <a s=266>IN_COMPONENTS_NONEMPTY</a> <a s=18>THEN</a>
+    <a s=32>EXISTS_TAC</a> <t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t> <a s=18>THEN</a> <a s=31>ASM_REWRITE_TAC</a>[];
+    <a s=27>MP_TAC</a>(<a s=142>ISPECL</a> [<t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)`</t>; <t>`d:<a s=11>real</a>^3-&gt;bool`</t>]
+      <a s=267>IN_COMPONENTS_SUBSET</a>) <a s=18>THEN</a>
+    <a s=31>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=187>MAP_EVERY</a> <a s=188>UNDISCH_TAC</a>
+     [<t>`<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool) <a s=78>SUBSET</a> v`</t>;
+      <t>`<a s=233>DISJOINT</a> (<a s=234>complex_boundary</a> (w:(<a s=11>real</a>^3-&gt;bool)-&gt;bool)) a`</t>] <a s=18>THEN</a>
+    <a s=189>SET_TAC</a>[]]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[357,""],[1200,"../../hol-light/tactics.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1153,"../../hol-light/cart.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1202,"../../hol-light/theorems.ml.html"],[1150,"../../hol-light/calc_num.ml.html"],[1140,"../../hol-light/Multivariate/polytope.ml.html"],[1127,"../../hol-light/Multivariate/convex.ml.html"],[1137,"../../hol-light/Multivariate/misc.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1158,"../../hol-light/equal.ml.html"],[1151,"../../hol-light/calc_rat.ml.html"],[1191,"../../hol-light/real.ml.html"],[1176,"../../hol-light/lib.ml.html"],[1157,"../../hol-light/drule.ml.html"],[1160,"../../hol-light/fusion.ml.html"],[1181,"../../hol-light/meson.ml.html"],[1192,"../../hol-light/realarith.ml.html"],[494,"pc_moi_stmt.ml.html"],[249,"pc_moi_fnd_m3b.ml.html"],[223,"pc_moi_bary.ml.html"],[1117,"../../hol-light/Library/iter.ml.html"],[1185,"../../hol-light/nums.ml.html"],[222,"pc_moi_assembly.ml.html"],[1154,"../../hol-light/class.ml.html"],[231,"pc_moi_core_stmt.ml.html"],[263,"pc_moi_fnd_stmt.ml.html"],[248,"pc_moi_fnd_m3a.ml.html"],[1198,"../../hol-light/smt.ml.html"],[345,"pc_moi_s3032_stmt.ml.html"],[1139,"../../hol-light/Multivariate/paths.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,34,0],[4,907,115],[5,1837,1246],[6,75,564],[7,274,273],[8,44795,2797],[9,98,68],[10,15,106],[11,1556,379],[12,666,55],[10,446,70],[13,45,1],[13,63,4],[13,202,36],[13,174,29],[4,134,8],[4,472,62],[4,451,59],[4,134,9],[4,639,79],[4,642,80],[4,671,85],[4,705,92],[9,373,72],[4,446,58],[6,2192,494],[4,177,14],[4,688,89],[12,675,59],[4,474,64],[6,2190,493],[3,46,1],[9,429,74],[5,87,1241],[12,670,57],[14,29,3],[12,732,73],[5,1877,256],[15,196,17],[5,1936,265],[3,53,2],[6,87,568],[1,397,242],[16,7318,369],[17,787,934],[18,576,199],[19,1926,2527],[6,78,565],[1,1767,256],[7,278,274],[10,116,107],[6,105,570],[7,49,270],[5,2659,1253],[13,81,684],[4,404,53],[4,538,67],[16,7317,299],[17,4004,311],[13,2019,308],[13,1461,254],[13,1414,248],[4,350,46],[15,1478,40],[20,101,14],[6,1828,452],[17,17390,910],[5,24,2],[5,41,6],[14,59,8],[3,74,3],[9,244,70],[19,4821,2538],[9,159,69],[9,326,71],[13,117,692],[4,518,65],[19,4897,592],[6,130,572],[7,146,271],[11,54,373],[11,58,374],[21,617,43],[4,582,73],[22,694,147],[13,145,698],[5,80,1240],[6,95,569],[5,2656,1252],[5,10256,1195],[13,987,184],[16,7322,300],[23,26,6],[23,28,7],[24,447,15],[20,22,0],[25,410,41],[16,7332,301],[4,762,100],[5,10260,1196],[5,476,105],[19,18234,1679],[13,116,15],[13,225,39],[4,432,57],[6,142,573],[1,1776,259],[26,979,70],[5,545,117],[1,1723,215],[5,210,36],[12,738,76],[22,729,152],[5,118,19],[5,176,25],[5,152,22],[5,144,21],[27,116,22],[4,183,16],[22,93,12],[20,373,43],[1,1722,212],[27,32,4],[22,639,136],[21,645,47],[1,1783,261],[11,62,375],[21,566,41],[22,101,13],[3,114,4],[13,134,696],[28,63,36],[28,88,39],[13,94,687],[13,39,680],[19,12738,2547],[4,273,38],[24,501,17],[29,2344,64],[9,294,36],[16,15,362],[30,1542,69],[4,473,63],[31,8,16],[30,19,71],[16,7700,370],[9,249,31],[32,165,21],[31,7,0],[29,2447,66],[30,914,45],[29,3820,95],[30,1220,56],[29,2337,63],[12,644,46],[33,27,1],[3,142,5],[19,1240,2525],[19,11198,2546],[14,91,14],[13,1274,230],[13,841,153],[13,853,156],[19,11394,1180],[13,233,41],[19,11770,1209],[4,698,91],[34,165,18],[19,11404,1182],[13,1469,255],[3,164,6],[35,25,102],[36,30,77],[19,5297,2539],[19,21,2515],[4,244,31],[9,286,35],[19,5321,639],[13,103,690],[13,97,688],[19,13277,1342],[19,208,40],[19,88,16],[19,1949,238],[4,192,19],[4,458,60],[13,334,54],[13,198,35],[13,178,30],[13,190,33],[4,620,75],[4,249,32],[12,748,79],[12,766,80],[35,24,0],[37,37,0],[16,55,7],[19,1958,240],[13,186,32],[16,38,3],[37,52,2],[30,904,44],[30,1001,48],[30,1225,57],[9,124,13],[14,366,63],[4,285,40],[36,29,0],[13,1418,249],[19,1970,243],[38,1875,62],[13,374,59],[19,213,41],[19,227,44],[13,1437,250],[19,5314,638],[37,56,3],[13,350,55],[34,233,27],[26,981,71],[16,223,19],[1,55,239],[5,416,1244],[1,54,1],[5,415,90],[19,12754,1298],[9,263,32],[1,125,16],[5,1113,149],[3,367,7],[13,123,694],[35,595,139],[28,127,42],[28,87,8],[37,1654,49],[36,39,79],[19,6031,718],[20,66,7],[13,880,162],[17,1961,180],[13,122,17],[37,2377,61],[28,126,11],[19,139,25],[12,662,53],[23,20,3],[13,182,31],[37,2249,60],[3,448,8],[39,150,10],[35,365,33],[8,679,98],[19,142,26],[35,294,23],[19,47,6],[19,84,15],[40,20577,848],[17,852,78],[37,1724,51],[25,541,57],[23,55,13],[9,152,16],[19,11277,1167],[19,11267,1165],[19,11272,1166]];window.HOLDOC_SETS=[[6,7,8],[44,45],[50,51,52],[54,55,56],[81,82,83],[90,91],[108,109],[128,129],[130,131],[224,225],[226,227],[230,231]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

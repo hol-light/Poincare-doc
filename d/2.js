@@ -1,0 +1,1 @@
+HOLDOC.defs(2,[["theorem","BLIND_POINCARE_TOP_PROVED","|- BLIND_POINCARE_TOP (:A)","audit/pc_audit_blind_proved.ml:13"],["theorem","BLIND_POINCARE_SMOOTH_PROVED","|- BLIND_POINCARE_SMOOTH (:A)","audit/pc_audit_blind_proved.ml:17"]]);

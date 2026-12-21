@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_p3_inv.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_p3_inv.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_p3_inv.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (22)</summary><ul class="outline"><li class="k-definition"><a href="#L43" title="p3_cap_param">p3_cap_param</a></li>
+<li class="k-constant"><a href="#L44" title="p3_cap_param">p3_cap_param</a></li>
+<li class="k-definition"><a href="#L80" title="p3_cap_ok">p3_cap_ok</a></li>
+<li class="k-constant"><a href="#L81" title="p3_cap_ok">p3_cap_ok</a></li>
+<li class="k-definition"><a href="#L88" title="p3_omega_rho_ok">p3_omega_rho_ok</a></li>
+<li class="k-constant"><a href="#L89" title="p3_omega_rho_ok">p3_omega_rho_ok</a></li>
+<li class="k-definition"><a href="#L102" title="p3_neck2_ok">p3_neck2_ok</a></li>
+<li class="k-constant"><a href="#L103" title="p3_neck2_ok">p3_neck2_ok</a></li>
+<li class="k-definition"><a href="#L124" title="p3_struct">p3_struct</a></li>
+<li class="k-constant"><a href="#L125" title="p3_struct">p3_struct</a></li>
+<li class="k-definition"><a href="#L154" title="p3_inv">p3_inv</a></li>
+<li class="k-constant"><a href="#L155" title="p3_inv">p3_inv</a></li>
+<li class="k-definition"><a href="#L179" title="p3_step_hyp">p3_step_hyp</a></li>
+<li class="k-constant"><a href="#L180" title="p3_step_hyp">p3_step_hyp</a></li>
+<li class="k-definition"><a href="#L194" title="p3_noncoll_prop">p3_noncoll_prop</a></li>
+<li class="k-constant"><a href="#L195" title="p3_noncoll_prop">p3_noncoll_prop</a></li>
+<li class="k-definition"><a href="#L204" title="p3_canon_prop">p3_canon_prop</a></li>
+<li class="k-constant"><a href="#L205" title="p3_canon_prop">p3_canon_prop</a></li>
+<li class="k-definition"><a href="#L221" title="p3_step_closed">p3_step_closed</a></li>
+<li class="k-constant"><a href="#L222" title="p3_step_closed">p3_step_closed</a></li>
+<li class="k-definition"><a href="#L234" title="p3_p16_setting">p3_p16_setting</a></li>
+<li class="k-constant"><a href="#L235" title="p3_p16_setting">p3_p16_setting</a></li></ul></details>
+<details open><summary>Loads (4)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_p3_defs.ml.html">src/pc_p3_defs.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_p3_core.ml.html">src/pc_p3_core.ml</a></li><li><a href="pc_p3e_surgmetric.ml.html">src/pc_p3e_surgmetric.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="242"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Unit pc_p3_inv: the stronger invariant of a controlled history (what the *)</c>
+<c>(* MT Ch 13-17 induction maintains; it implies rfs_controlled): surgery caps *)</c>
+<c>(* in standard coordinates with a smooth radial collapse (p3_cap_param,    *)</c>
+<c>(* p3_cap_ok), Omega_rho retained, p3_struct, p3_inv, the step hypotheses of *)</c>
+<c>(* MT Props 16.1 / 17.1 and their conclusions, the closure of a step, and  *)</c>
+<c>(* the setting of Props 16.1-16.5.  The cap clauses are F1-F3 of I1; stage *)</c>
+<c>(* 0 has simply connected components, for the separation hypotheses of the *)</c>
+<c>(* Part 2 statements.                                                      *)</c>
+<c>(*                                                                         *)</c>
+<c>(* Sections I1-I4 and p3_p16_setting.                                      *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_p3_defs.ml.html"><g>"src/pc_p3_defs.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* I1. The surgery caps (MT Ch 13: Def 13.3, Thm 13.2, Claim 13.1 as        *)</c>
+<c>(* transplanted by the surgery of Sec 15.4).  Model coordinates: s1(x) =    *)</c>
+<c>(* A0 + 4 - d(0,x) on the standard initial metric; p3_std_nc sends x to the *)</c>
+<c>(* neck point with the same direction and s = s1(x).  p3_cap_param: the     *)</c>
+<c>(* model domain reaches s1 = A0 + 4 inside the neck ((A0 + 4) dl &lt; 1);      *)</c>
+<c>(* standard coordinates Phi of the capped neck in the new stage (Phi = the  *)</c>
+<c>(* neck on s1 &lt; 0, the closed cap = Phi of s1 &gt;= 0 = the closed core of the *)</c>
+<c>(* minus cap chart); the rescaled pullback of g by Phi is dd-close to g0 on *)</c>
+<c>(* B(0,1/dd) whenever dl &lt;= md dd (Thm 13.2(4)); positive sectional         *)</c>
+<c>(* curvature where s1 &gt;= 1 (Thm 13.2(2)); and a SMOOTH radial collapse xi   *)</c>
+<c>(* of the neck annulus into the model domain, inverse to p3_std_nc where    *)</c>
+<c>(* s &lt;= 0 (so Phi o xi is the neck where s &lt; 0), into the closed cap where  *)</c>
+<c>(* s &gt;= 0, the tip where s &gt;= A0 + 4, with pointwise derivative bound 1     *)</c>
+<c>(* from the limit metric on the neck to the new metric (Thm 13.2(3) and     *)</c>
+<c>(* Claim 13.1 in a smoothed form; the kinked map of MT is only Lipschitz).   *)</c>
+<c>(* It is the input of the pinch maps of MT Prop 15.12.  Pinching             *)</c>
+<c>(* (Thm 13.2(1)) is part of rfs_pinched.  The collapse is tied to the model  *)</c>
+<c>(* coordinates by p3_std_nc (xi y) = y (F1), with xi mapping s &gt;= 0 into     *)</c>
+<c>(* the closed cap (F2) and (A0 + 4) dl &lt; 1 (F3); the form Phi(xi y) =        *)</c>
+<c>(* neck(y) for s(y) &lt;= 0 would put the cut sphere s = 0, which the new       *)</c>
+<c>(* stage does not contain, into the new stage.                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=3>p3_cap_param</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>p3_cap_param</d> (md:<a s=7>real</a>-&gt;<a s=7>real</a>,g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>) (dl:<a s=7>real</a>-&gt;<a s=7>real</a>,h:<a s=7>real</a>-&gt;<a s=7>real</a>)
+               (hs:(A)rfs_history) (k:num) (i:num) (Phi:<a s=7>real</a>^3-&gt;A) (xi:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3) &lt;=&gt;
+      (A0 <m c=1>+</m> <m c=2>&amp;</m>4) <m c=3>*</m> dl(<a s=16>hs_time</a> hs k) <m c=4>&lt;</m> <m c=2>&amp;</m>1 <a s=20>/\</a>
+      <a s=21>mfd_param</a> (<a s=22>hs_top</a> hs k) (<a s=23>hs_atlas</a> hs k)
+        {x | <m c=5>--</m>(<a s=26>inv</a>(dl(<a s=16>hs_time</a> hs k))) <m c=4>&lt;</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 x} Phi <a s=20>/\</a>
+      (<a s=32>!</a><v>x</v>. <m c=5>--</m>(<a s=26>inv</a>(dl(<a s=16>hs_time</a> hs k))) <m c=4>&lt;</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 <v>x</v> <a s=20>/\</a>
+           A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 <v>x</v> <m c=4>&lt;</m> <m c=2>&amp;</m>0
+           <a s=33>==&gt;</a> Phi <v>x</v> = <a s=34>ev_neck</a> (<a s=35>hs_event</a> hs k) i (<a s=36>p3_std_nc</a> g0 A0 <v>x</v>)) <a s=20>/\</a>
+      <a s=37>IMAGE</a> Phi {x | <m c=2>&amp;</m>0 <m c=7>&lt;=</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 x} =
+      <a s=37>IMAGE</a> (<a s=41>ev_capm</a> (<a s=35>hs_event</a> hs k) i) (<a s=42>cball</a>(<a s=43>vec</a> 0,<m c=2>&amp;</m>1)) <a s=20>/\</a>
+      (<a s=32>!</a><v>dd</v>. <m c=2>&amp;</m>0 <m c=4>&lt;</m> <v>dd</v> <a s=20>/\</a> dl(<a s=16>hs_time</a> hs k) <m c=7>&lt;=</m> md <v>dd</v>
+            <a s=33>==&gt;</a> <a s=44>rfs_close_on</a> (<a s=45>rfs_kreg</a> <v>dd</v>) <v>dd</v>
+                  {x | <a s=31>p3_std_dist</a> g0 x <m c=4>&lt;</m> <a s=26>inv</a> <v>dd</v> <a s=20>/\</a>
+                       <m c=5>--</m>(<a s=26>inv</a>(dl(<a s=16>hs_time</a> hs k))) <m c=4>&lt;</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 x}
+                  g0
+                  (\<v>x</v>. <a s=26>inv</a>(h(<a s=16>hs_time</a> hs k) <m c=8>pow</m> 2) <a s=49>%%</a>
+                       <a s=50>rfs_pullback</a> (<a s=23>hs_atlas</a> hs k) Phi
+                                    (<a s=51>hs_metric</a> hs k (<a s=16>hs_time</a> hs k)) <v>x</v>)) <a s=20>/\</a>
+      (<a s=32>!</a><v>x</v> <v>u</v> <v>v</v>. <m c=2>&amp;</m>1 <m c=7>&lt;=</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 <v>x</v> <a s=20>/\</a> <a s=52>~</a><a s=53>collinear</a> {<a s=43>vec</a> 0,<v>u</v>,<v>v</v>}
+               <a s=33>==&gt;</a> <m c=2>&amp;</m>0 <m c=4>&lt;</m> <a s=54>mfd_sectional</a> (<a s=23>hs_atlas</a> hs k) (<a s=51>hs_metric</a> hs k (<a s=16>hs_time</a> hs k))
+                                      (Phi <v>x</v>) <v>u</v> <v>v</v>) <a s=20>/\</a>
+      <m c=9>smooth_map_on</m> (<a s=57>rfs_neck_dom</a> (dl(<a s=16>hs_time</a> hs k))) (xi:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3) <a s=20>/\</a>
+      (<a s=32>!</a><v>y</v>. <v>y</v> <a s=58>IN</a> <a s=57>rfs_neck_dom</a> (dl(<a s=16>hs_time</a> hs k))
+           <a s=33>==&gt;</a> <m c=5>--</m>(<a s=26>inv</a>(dl(<a s=16>hs_time</a> hs k))) <m c=4>&lt;</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 (xi <v>y</v>) <a s=20>/\</a>
+               (<a s=59>sqrt</a>(<m c=2>&amp;</m>2) <m c=3>*</m> <a s=60>log</a>(<a s=61>norm</a> <v>y</v>) <m c=7>&lt;=</m> <m c=2>&amp;</m>0 <a s=33>==&gt;</a> <a s=36>p3_std_nc</a> g0 A0 (xi <v>y</v>) = <v>y</v>) <a s=20>/\</a>
+               (<m c=2>&amp;</m>0 <m c=7>&lt;=</m> <a s=59>sqrt</a>(<m c=2>&amp;</m>2) <m c=3>*</m> <a s=60>log</a>(<a s=61>norm</a> <v>y</v>)
+                <a s=33>==&gt;</a> <m c=2>&amp;</m>0 <m c=7>&lt;=</m> A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=6>-</m> <a s=31>p3_std_dist</a> g0 (xi <v>y</v>)) <a s=20>/\</a>
+               (A0 <m c=1>+</m> <m c=2>&amp;</m>4 <m c=7>&lt;=</m> <a s=59>sqrt</a>(<m c=2>&amp;</m>2) <m c=3>*</m> <a s=60>log</a>(<a s=61>norm</a> <v>y</v>) <a s=33>==&gt;</a> xi <v>y</v> = <a s=43>vec</a> 0)) <a s=20>/\</a>
+      (<a s=32>!</a><v>y</v> <v>v</v>. <v>y</v> <a s=58>IN</a> <a s=57>rfs_neck_dom</a> (dl(<a s=16>hs_time</a> hs k))
+             <a s=33>==&gt;</a> (<a s=62>jacobian</a> xi (<a s=63>at</a> <v>y</v>) <m c=10>**</m> <v>v</v>) <a s=68>dot</a>
+                 (<a s=50>rfs_pullback</a> (<a s=23>hs_atlas</a> hs k) Phi (<a s=51>hs_metric</a> hs k (<a s=16>hs_time</a> hs k))
+                               (xi <v>y</v>) <m c=10>**</m> (<a s=62>jacobian</a> xi (<a s=63>at</a> <v>y</v>) <m c=10>**</m> <v>v</v>)) <m c=7>&lt;=</m>
+                 <v>v</v> <a s=68>dot</a> (<a s=50>rfs_pullback</a> (<a s=69>rfs_vatlas</a> (<a s=70>rfs_preview</a> hs k) (<a s=16>hs_time</a> hs k))
+                                     (<a s=34>ev_neck</a> (<a s=35>hs_event</a> hs k) i)
+                                     (<a s=71>rfs_vmetric</a> (<a s=70>rfs_preview</a> hs k) (<a s=16>hs_time</a> hs k)) <v>y</v> <m c=10>**</m> <v>v</v>))`</t>;;
+
+<k>let</k> <d s=72>p3_cap_ok</d> = <m c=0>new_definition</m>
+ <t>`<d s=73>p3_cap_ok</d> (md:<a s=7>real</a>-&gt;<a s=7>real</a>,g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>) (dl:<a s=7>real</a>-&gt;<a s=7>real</a>,h:<a s=7>real</a>-&gt;<a s=7>real</a>)
+            (hs:(A)rfs_history) (k:num) (i:num) &lt;=&gt;
+    <a s=74>?</a><v>Phi</v> <v>xi</v>. <a s=6>p3_cap_param</a> (md,g0,A0) (dl,h) hs k i <v>Phi</v> <v>xi</v>`</t>;;
+
+<c>(* Omega_rho(T) is retained (MT Sec 15.4: C_T contains Omega_rho, rho =    *)</c>
+<c>(* delta(T) r(T)).                                                           *)</c>
+
+<k>let</k> <d s=75>p3_omega_rho_ok</d> = <m c=0>new_definition</m>
+ <t>`<d s=76>p3_omega_rho_ok</d> (hs:(A)rfs_history) (rp:<a s=7>real</a>-&gt;<a s=7>real</a>,dl:<a s=7>real</a>-&gt;<a s=7>real</a>) (k:num) &lt;=&gt;
+    <a s=32>!</a><v>x</v>. <v>x</v> <a s=58>IN</a> <a s=77>ev_omega</a>(<a s=35>hs_event</a> hs k) <a s=20>/\</a>
+        <a s=78>rfs_vscalar</a> (<a s=70>rfs_preview</a> hs k) (<a s=16>hs_time</a> hs k) <v>x</v> <m c=7>&lt;=</m>
+        <a s=26>inv</a>((dl(<a s=16>hs_time</a> hs k) <m c=3>*</m> rp(<a s=16>hs_time</a> hs k)) <m c=8>pow</m> 2)
+        <a s=33>==&gt;</a> <v>x</v> <a s=58>IN</a> <a s=79>topspace</a>(<a s=22>hs_top</a> hs k)`</t>;;
+
+<c>(* The surgery necks evolve for rescaled time 2: MT Lemma 17.7               *)</c>
+<c>(* (p. 405-406) re-centres the strong delta-neck of the                      *)</c>
+<c>(* surgery at a point x of its continuing half, which needs backward time    *)</c>
+<c>(* 1/R(x) &gt; h^2 when R(x) &lt; R(y); MT's proof of Thm 11.31 (p. 291: the       *)</c>
+<c>(* limit is the round shrinking cylinder on (-infinity,0]) gives any fixed   *)</c>
+<c>(* backward length.  Same centre y and scale as the rfs_surgery_ok clause.   *)</c>
+
+<k>let</k> <d s=80>p3_neck2_ok</d> = <m c=0>new_definition</m>
+ <t>`<d s=81>p3_neck2_ok</d> (dl:<a s=7>real</a>-&gt;<a s=7>real</a>,h:<a s=7>real</a>-&gt;<a s=7>real</a>) (hs:(A)rfs_history) (k:num) &lt;=&gt;
+    <a s=32>!</a><v>i</v>. <v>i</v> <a s=58>IN</a> <a s=82>ev_index</a>(<a s=35>hs_event</a> hs k)
+        <a s=33>==&gt;</a> <a s=74>?</a><v>y</v>. <a s=83>rfs_evolving_neck</a> (<a s=70>rfs_preview</a> hs k) (dl(<a s=16>hs_time</a> hs k)) <v>y</v>
+                                  (<a s=16>hs_time</a> hs k) (<m c=2>&amp;</m>2) (<a s=34>ev_neck</a>(<a s=35>hs_event</a> hs k) <v>i</v>) <a s=20>/\</a>
+                <a s=78>rfs_vscalar</a> (<a s=70>rfs_preview</a> hs k) (<a s=16>hs_time</a> hs k) <v>y</v> =
+                <a s=26>inv</a>(h(<a s=16>hs_time</a> hs k) <m c=8>pow</m> 2)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* I2. The structural part (MT Assumptions (1)-(7), normalized start         *)</c>
+<c>(* (Assumption (3)), surgery at scale h with control dl (Def 15.5), surgery  *)</c>
+<c>(* caps (Ch 13), Omega_rho retained, pinching) for a canonical neighbourhood *)</c>
+<c>(* parameter function rp and a control function dl; the full invariant      *)</c>
+<c>(* adds the canonical neighbourhood assumption with the step function of rs *)</c>
+<c>(* and noncollapsing with the step function of ks (MT Thm 15.9 (1)-(3)).    *)</c>
+<c>(* The initial stage has simply connected components (the Poincare setting: *)</c>
+<c>(* with RFS_CUTCAP_SC_STATEMENT all stages then do, RFS_HISTORY_SC, so      *)</c>
+<c>(* every neck sphere separates, SMT_SC_SPHERE_SEP; the forms of MT Thm     *)</c>
+<c>(* 11.8, Lemma 11.30 and Thm 11.31 used here assume this, apx_sphere_sep). *)</c>
+<c>(* The surgery necks also evolve for rescaled time 2 (p3_neck2_ok).        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=84>p3_struct</d> = <m c=0>new_definition</m>
+ <t>`<d s=85>p3_struct</d> (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,
+             g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+            (rp:<a s=7>real</a>-&gt;<a s=7>real</a>,dl:<a s=7>real</a>-&gt;<a s=7>real</a>) (hs:(A)rfs_history) &lt;=&gt;
+    <a s=86>rfs_history_ok</a> hs <a s=20>/\</a>
+    <a s=87>rfs_normalized</a> (<a s=22>hs_top</a> hs 0,<a s=23>hs_atlas</a> hs 0) (<a s=51>hs_metric</a> hs 0 (<m c=2>&amp;</m>0)) <a s=20>/\</a>
+    <a s=88>rfs_components_sc</a> (<a s=22>hs_top</a> hs 0) <a s=20>/\</a>
+    (<a s=32>!</a><v>t</v>. <m c=2>&amp;</m>0 <m c=7>&lt;=</m> <v>t</v> <a s=33>==&gt;</a> <m c=2>&amp;</m>0 <m c=4>&lt;</m> rp <v>t</v> <a s=20>/\</a> <m c=2>&amp;</m>0 <m c=4>&lt;</m> dl <v>t</v>) <a s=20>/\</a>
+    (<a s=32>!</a><v>s</v> <v>t</v>. <m c=2>&amp;</m>0 <m c=7>&lt;=</m> <v>s</v> <a s=20>/\</a> <v>s</v> <m c=7>&lt;=</m> <v>t</v> <a s=33>==&gt;</a> rp <v>t</v> <m c=7>&lt;=</m> rp <v>s</v> <a s=20>/\</a> dl <v>t</v> <m c=7>&lt;=</m> dl <v>s</v>) <a s=20>/\</a>
+    (<a s=32>!</a><v>k</v>. <v>k</v> <m c=7>&lt;=</m> <a s=89>hs_count</a> hs <a s=33>==&gt;</a> <a s=90>mfd_orientable</a> (<a s=22>hs_top</a> hs <v>k</v>) (<a s=23>hs_atlas</a> hs <v>k</v>)) <a s=20>/\</a>
+    (<a s=32>!</a><v>k</v>. 1 <m c=7>&lt;=</m> <v>k</v> <a s=20>/\</a> <v>k</v> <m c=7>&lt;=</m> <a s=89>hs_count</a> hs <a s=33>==&gt;</a> <a s=81>p3_neck2_ok</a> (dl,<a s=91>p3_hscale</a> hf rp dl) hs <v>k</v>) <a s=20>/\</a>
+    (<a s=32>!</a><v>k</v>. 1 <m c=7>&lt;=</m> <v>k</v> <a s=20>/\</a> <v>k</v> <m c=7>&lt;=</m> <a s=89>hs_count</a> hs
+         <a s=33>==&gt;</a> <a s=92>rfs_surgery_ok</a> hs C eps dl (<a s=91>p3_hscale</a> hf rp dl) <v>k</v> <a s=20>/\</a>
+             <a s=76>p3_omega_rho_ok</a> hs (rp,dl) <v>k</v> <a s=20>/\</a>
+             (<a s=32>!</a><v>i</v>. <v>i</v> <a s=58>IN</a> <a s=82>ev_index</a>(<a s=35>hs_event</a> hs <v>k</v>)
+                  <a s=33>==&gt;</a> <a s=73>p3_cap_ok</a> (md,g0,A0) (dl,<a s=91>p3_hscale</a> hf rp dl) hs <v>k</v> <v>i</v>)) <a s=20>/\</a>
+    (<a s=32>!</a><v>k</v>. <v>k</v> <m c=4>&lt;</m> <a s=89>hs_count</a> hs <a s=33>==&gt;</a> <a s=93>rfs_slab_maximal</a> hs <v>k</v>) <a s=20>/\</a>
+    <a s=94>rfs_pinched</a> (<a s=95>rfs_view</a> hs)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Following Kleiner-Lott Def 69.1, p3_inv and p3_step_hyp carry, besides    *)</c>
+<c>(* the plain canonical and noncollapsing                                     *)</c>
+<c>(* conjuncts, the canonical assumption with the volume clause on             *)</c>
+<c>(* C-components (p3_canonv_assumption) and noncollapsing without the         *)</c>
+<c>(* positive-curvature exemption (p3_noncoll_all); Prop 16.1                  *)</c>
+<c>(* (p3_noncoll_prop) assumes the former and concludes the latter, Prop 17.1  *)</c>
+<c>(* (p3_canon_prop) concludes the former; p3_step_closed (I4) also assumes    *)</c>
+<c>(* both for the truncation at T_i (threaded through pc_p3_assembly).         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=96>p3_inv</d> = <m c=0>new_definition</m>
+ <t>`<d s=97>p3_inv</d> (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,
+          g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+         (rs:num-&gt;<a s=7>real</a>,ks:num-&gt;<a s=7>real</a>,dd:num-&gt;<a s=7>real</a>) (hs:(A)rfs_history) &lt;=&gt;
+    <a s=98>p3_seq_ok</a> rs <a s=20>/\</a> <a s=98>p3_seq_ok</a> ks <a s=20>/\</a> <a s=98>p3_seq_ok</a> dd <a s=20>/\</a>
+    <a s=85>p3_struct</a> (C,eps,hf,md,g0,A0) (<a s=99>p3_stepf</a> rs,<a s=99>p3_stepf</a> dd) hs <a s=20>/\</a>
+    <a s=100>rfs_canonical_assumption</a> (<a s=95>rfs_view</a> hs) C eps (<a s=99>p3_stepf</a> rs) <a s=20>/\</a>
+    <a s=101>rfs_noncollapsed</a> (<a s=95>rfs_view</a> hs) (<a s=99>p3_stepf</a> ks) eps <a s=20>/\</a>
+    <a s=102>p3_canonv_assumption</a> (<a s=95>rfs_view</a> hs) C eps (<a s=99>p3_stepf</a> rs) <a s=20>/\</a>
+    <a s=103>p3_noncoll_all</a> (<a s=95>rfs_view</a> hs) (<a s=99>p3_stepf</a> ks) eps`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* I3. The hypotheses of MT Prop 16.1 / Prop 17.1 at step i (i &gt;= 1): the    *)</c>
+<c>(* sequences (rs,ks,ds) are known up to index i; (rs',ks') are full          *)</c>
+<c>(* sequences extending them (rs' (i+1) is the new canonical neighbourhood    *)</c>
+<c>(* parameter); the control dd is below ds up to i and below dlt on           *)</c>
+<c>(* I_i and I_(i+1) (MT: delta(t) &lt;= delta(r_(i+1)) on [T_(i-1), T_(i+1))); *)</c>
+<c>(* the history ends in (T_i, T_(i+1)], is structurally controlled with the  *)</c>
+<c>(* new parameters, and has canonical neighbourhoods and noncollapsing on    *)</c>
+<c>(* [0, T_i).  p3_noncoll_prop is the conclusion of Prop 16.1 for (kappa,    *)</c>
+<c>(* dfun), in step form (ks' (i+1) = kappa on I_(i+1), the given ks' on      *)</c>
+<c>(* [0,T_i)); p3_canon_prop the conclusion of Prop 17.1 for (r', dnew).      *)</c>
+<c>(* The first argument u only fixes the carrier type.                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=104>p3_step_hyp</d> = <m c=0>new_definition</m>
+ <t>`<d s=105>p3_step_hyp</d> (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,
+               g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+              (i:num) (rs:num-&gt;<a s=7>real</a>,ks:num-&gt;<a s=7>real</a>,ds:num-&gt;<a s=7>real</a>) (dlt:<a s=7>real</a>)
+              (rs':num-&gt;<a s=7>real</a>,ks':num-&gt;<a s=7>real</a>,dd:num-&gt;<a s=7>real</a>) (hs:(A)rfs_history) &lt;=&gt;
+    (<a s=32>!</a><v>j</v>. <v>j</v> <m c=7>&lt;=</m> i <a s=33>==&gt;</a> rs' <v>j</v> = rs <v>j</v> <a s=20>/\</a> ks' <v>j</v> = ks <v>j</v>) <a s=20>/\</a>
+    <a s=98>p3_seq_ok</a> rs' <a s=20>/\</a> <a s=98>p3_seq_ok</a> ks' <a s=20>/\</a> <a s=98>p3_seq_ok</a> dd <a s=20>/\</a>
+    (<a s=32>!</a><v>j</v>. <v>j</v> <m c=7>&lt;=</m> i <a s=33>==&gt;</a> dd <v>j</v> <m c=7>&lt;=</m> ds <v>j</v>) <a s=20>/\</a> dd i <m c=7>&lt;=</m> dlt <a s=20>/\</a> dd (<a s=106>SUC</a> i) <m c=7>&lt;=</m> dlt <a s=20>/\</a>
+    <a s=107>p3_T</a> i <m c=4>&lt;</m> <a s=108>rfs_horizon</a> hs <a s=20>/\</a> <a s=108>rfs_horizon</a> hs <m c=7>&lt;=</m> <a s=107>p3_T</a> (<a s=106>SUC</a> i) <a s=20>/\</a>
+    <a s=85>p3_struct</a> (C,eps,hf,md,g0,A0) (<a s=99>p3_stepf</a> rs',<a s=99>p3_stepf</a> dd) hs <a s=20>/\</a>
+    <a s=100>rfs_canonical_assumption</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> hs) (<a s=107>p3_T</a> i)) C eps (<a s=99>p3_stepf</a> rs') <a s=20>/\</a>
+    <a s=101>rfs_noncollapsed</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> hs) (<a s=107>p3_T</a> i)) (<a s=99>p3_stepf</a> ks') eps <a s=20>/\</a>
+    <a s=102>p3_canonv_assumption</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> hs) (<a s=107>p3_T</a> i)) C eps (<a s=99>p3_stepf</a> rs') <a s=20>/\</a>
+    <a s=103>p3_noncoll_all</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> hs) (<a s=107>p3_T</a> i)) (<a s=99>p3_stepf</a> ks') eps`</t>;;
+
+<k>let</k> <d s=110>p3_noncoll_prop</d> = <m c=0>new_definition</m>
+ <t>`<d s=111>p3_noncoll_prop</d> (u:A-&gt;bool)
+    (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+    (i:num) (rs:num-&gt;<a s=7>real</a>,ks:num-&gt;<a s=7>real</a>,ds:num-&gt;<a s=7>real</a>) (kappa:<a s=7>real</a>) (dfun:<a s=7>real</a>-&gt;<a s=7>real</a>) &lt;=&gt;
+    <a s=32>!</a><v>r'</v> <v>rs'</v> <v>ks'</v> <v>dd</v> (<v>hs</v>:(A)rfs_history).
+       <m c=2>&amp;</m>0 <m c=4>&lt;</m> <v>r'</v> <a s=20>/\</a> <v>r'</v> <m c=7>&lt;=</m> rs i <a s=20>/\</a> <v>rs'</v> (<a s=106>SUC</a> i) = <v>r'</v> <a s=20>/\</a> <v>ks'</v> (<a s=106>SUC</a> i) = kappa <a s=20>/\</a>
+       <a s=105>p3_step_hyp</a> (C,eps,hf,md,g0,A0) i (rs,ks,ds) (dfun <v>r'</v>) (<v>rs'</v>,<v>ks'</v>,<v>dd</v>) <v>hs</v> <a s=20>/\</a>
+       <a s=102>p3_canonv_assumption</a> (<a s=95>rfs_view</a> <v>hs</v>) C eps (<a s=99>p3_stepf</a> <v>rs'</v>)
+       <a s=33>==&gt;</a> <a s=103>p3_noncoll_all</a> (<a s=95>rfs_view</a> <v>hs</v>) (<a s=99>p3_stepf</a> <v>ks'</v>) eps`</t>;;
+
+<k>let</k> <d s=112>p3_canon_prop</d> = <m c=0>new_definition</m>
+ <t>`<d s=113>p3_canon_prop</d> (u:A-&gt;bool)
+    (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+    (i:num) (rs:num-&gt;<a s=7>real</a>,ks:num-&gt;<a s=7>real</a>,ds:num-&gt;<a s=7>real</a>) (r':<a s=7>real</a>) (dnew:<a s=7>real</a>) &lt;=&gt;
+    <a s=32>!</a><v>rs'</v> <v>ks'</v> <v>dd</v> (<v>hs</v>:(A)rfs_history).
+       <v>rs'</v> (<a s=106>SUC</a> i) = r' <a s=20>/\</a>
+       <a s=105>p3_step_hyp</a> (C,eps,hf,md,g0,A0) i (rs,ks,ds) dnew (<v>rs'</v>,<v>ks'</v>,<v>dd</v>) <v>hs</v>
+       <a s=33>==&gt;</a> <a s=102>p3_canonv_assumption</a> (<a s=95>rfs_view</a> <v>hs</v>) C eps (<a s=99>p3_stepf</a> <v>rs'</v>)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* I4. Closure of step i (the combined conclusion of MT Props 16.1 and 17.1 *)</c>
+<c>(* at step i for final sequences (rs,ks,dd)): every structurally controlled *)</c>
+<c>(* history ending in (T_i, T_(i+1)] whose truncation at T_i has canonical   *)</c>
+<c>(* neighbourhoods and is noncollapsed has the full invariant.  Used by the   *)</c>
+<c>(* derivation of Thm 15.9 (unit pc_p3_assembly).                             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=114>p3_step_closed</d> = <m c=0>new_definition</m>
+ <t>`<d s=115>p3_step_closed</d> (u:A-&gt;bool)
+    (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+    (rs:num-&gt;<a s=7>real</a>,ks:num-&gt;<a s=7>real</a>,dd:num-&gt;<a s=7>real</a>) (i:num) &lt;=&gt;
+    <a s=32>!</a><v>hs</v>:(A)rfs_history.
+       <a s=85>p3_struct</a> (C,eps,hf,md,g0,A0) (<a s=99>p3_stepf</a> rs,<a s=99>p3_stepf</a> dd) <v>hs</v> <a s=20>/\</a>
+       <a s=107>p3_T</a> i <m c=4>&lt;</m> <a s=108>rfs_horizon</a> <v>hs</v> <a s=20>/\</a> <a s=108>rfs_horizon</a> <v>hs</v> <m c=7>&lt;=</m> <a s=107>p3_T</a> (<a s=106>SUC</a> i) <a s=20>/\</a>
+       <a s=100>rfs_canonical_assumption</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> <v>hs</v>) (<a s=107>p3_T</a> i)) C eps (<a s=99>p3_stepf</a> rs) <a s=20>/\</a>
+       <a s=101>rfs_noncollapsed</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> <v>hs</v>) (<a s=107>p3_T</a> i)) (<a s=99>p3_stepf</a> ks) eps <a s=20>/\</a>
+       <a s=102>p3_canonv_assumption</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> <v>hs</v>) (<a s=107>p3_T</a> i)) C eps (<a s=99>p3_stepf</a> rs) <a s=20>/\</a>
+       <a s=103>p3_noncoll_all</a> (<a s=109>rfs_trunc</a> (<a s=95>rfs_view</a> <v>hs</v>) (<a s=107>p3_T</a> i)) (<a s=99>p3_stepf</a> ks) eps
+       <a s=33>==&gt;</a> <a s=97>p3_inv</a> (C,eps,hf,md,g0,A0) (rs,ks,dd) <v>hs</v>`</t>;;
+
+<k>let</k> <d s=116>p3_p16_setting</d> = <m c=0>new_definition</m>
+ <t>`<d s=117>p3_p16_setting</d> (C:<a s=7>real</a>,eps:<a s=7>real</a>,hf:<a s=7>real</a>-&gt;<a s=7>real</a>-&gt;<a s=7>real</a>,md:<a s=7>real</a>-&gt;<a s=7>real</a>,
+                  g0:<a s=7>real</a>^3-&gt;<a s=7>real</a>^3^3,A0:<a s=7>real</a>)
+                 (i:num) (rs:num-&gt;<a s=7>real</a>,ks:num-&gt;<a s=7>real</a>,ds:num-&gt;<a s=7>real</a>) (r':<a s=7>real</a>) (dlt:<a s=7>real</a>)
+                 (rs':num-&gt;<a s=7>real</a>,ks':num-&gt;<a s=7>real</a>,dd:num-&gt;<a s=7>real</a>) (hs:(A)rfs_history) &lt;=&gt;
+    rs' (<a s=106>SUC</a> i) = r' <a s=20>/\</a>
+    <a s=105>p3_step_hyp</a> (C,eps,hf,md,g0,A0) i (rs,ks,ds) dlt (rs',ks',dd) hs <a s=20>/\</a>
+    <a s=100>rfs_canonical_assumption</a> (<a s=95>rfs_view</a> hs) C eps (<a s=99>p3_stepf</a> rs')`</t>;;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[838,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1004,"pc_rfs_history.ml.html"],[1148,"../../hol-light/bool.ml.html"],[216,"pc_mfd_maps.ml.html"],[835,"pc_p3_defs.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1003,"pc_rfs_geom.ml.html"],[219,"pc_mfd_riem.ml.html"],[16,"ns_smooth.ml.html"],[1103,"poincare_statement.ml.html"],[1191,"../../hol-light/real.ml.html"],[1143,"../../hol-light/Multivariate/transcendentals.ml.html"],[1130,"../../hol-light/Multivariate/derivatives.ml.html"],[1185,"../../hol-light/nums.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,43,0],[4,575,19],[5,150,27],[3,44,11],[6,1556,379],[7,105,570],[8,49,270],[9,2659,1253],[7,87,568],[1,397,242],[7,130,572],[8,146,271],[6,54,373],[10,73,51],[7,78,565],[1,1767,256],[8,278,274],[11,98,68],[12,71,47],[10,75,52],[10,77,53],[7,95,569],[9,2656,1252],[6,58,374],[7,122,571],[1,1764,255],[8,842,281],[9,2662,1254],[13,112,74],[11,244,70],[11,159,69],[10,47,44],[10,81,55],[13,116,75],[14,145,698],[7,75,564],[8,274,273],[15,44795,2797],[10,51,46],[16,438,2520],[9,87,1241],[17,66,41],[17,34,37],[7,173,577],[1,1779,260],[6,65,376],[9,2653,1251],[17,51,40],[10,79,54],[11,429,74],[9,9472,1285],[18,322,25],[19,901,113],[20,42,10],[17,121,47],[14,39,680],[21,1618,335],[22,954,780],[9,411,1243],[23,388,215],[16,2888,2530],[1,604,245],[9,2666,1255],[9,2671,1256],[9,2675,1257],[9,96,1242],[13,71,70],[10,210,66],[13,75,71],[3,80,1],[3,81,12],[11,326,71],[3,88,2],[3,89,13],[10,41,41],[17,379,64],[15,89,2667],[3,102,3],[3,103,14],[10,45,43],[17,166,51],[3,124,4],[3,125,15],[10,160,59],[17,355,62],[10,330,75],[10,71,50],[12,104,52],[13,46,66],[10,246,68],[10,262,69],[17,398,67],[10,206,65],[3,154,5],[3,155,16],[13,30,63],[13,27,62],[17,403,68],[17,411,69],[13,337,94],[13,344,95],[3,179,6],[3,180,17],[24,69,36],[13,21,60],[10,312,73],[13,60,68],[3,194,7],[3,195,18],[3,204,8],[3,205,19],[3,221,9],[3,222,20],[3,234,10],[3,235,21]];window.HOLDOC_SETS=[[4,5],[8,9,10],[11,12],[13,14,15],[17,18,19],[24,25],[27,28,29,30],[38,39,40],[46,47,48],[55,56],[64,65,66,67]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_mfd_fields.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_mfd_fields.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_mfd_fields.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (17)</summary><ul class="outline"><li class="k-definition"><a href="#L23" title="llie">llie</a></li>
+<li class="k-constant"><a href="#L24" title="llie">llie</a></li>
+<li class="k-definition"><a href="#L31" title="ldiv">ldiv</a></li>
+<li class="k-constant"><a href="#L32" title="ldiv">ldiv</a></li>
+<li class="k-definition"><a href="#L39" title="mfd_div">mfd_div</a></li>
+<li class="k-constant"><a href="#L40" title="mfd_div">mfd_div</a></li>
+<li class="k-definition"><a href="#L47" title="mfd_tensor2_smooth">mfd_tensor2_smooth</a></li>
+<li class="k-constant"><a href="#L48" title="mfd_tensor2_smooth">mfd_tensor2_smooth</a></li>
+<li class="k-theorem"><a href="#L57" title="MDERIV_LOCAL">MDERIV_LOCAL</a></li>
+<li class="k-theorem"><a href="#L65" title="LLIE_LOCAL">LLIE_LOCAL</a></li>
+<li class="k-theorem"><a href="#L84" title="LDIV_LOCAL">LDIV_LOCAL</a></li>
+<li class="k-theorem"><a href="#L110" title="METRIC_LOCAL_ADD">METRIC_LOCAL_ADD</a></li>
+<li class="k-theorem"><a href="#L117" title="METRIC_LOCAL_SUB">METRIC_LOCAL_SUB</a></li>
+<li class="k-theorem"><a href="#L124" title="RIEMANNIAN_METRIC_TENSOR2_SMOOTH">RIEMANNIAN_METRIC_TENSOR2_SMOOTH</a></li>
+<li class="k-theorem"><a href="#L130" title="MFD_TENSOR2_SMOOTH_ADD">MFD_TENSOR2_SMOOTH_ADD</a></li>
+<li class="k-theorem"><a href="#L145" title="MFD_TENSOR2_SMOOTH_SUB">MFD_TENSOR2_SMOOTH_SUB</a></li>
+<li class="k-theorem"><a href="#L160" title="MFD_TENSOR2_SMOOTH_CMUL">MFD_TENSOR2_SMOOTH_CMUL</a></li></ul></details>
+<details open><summary>Loads (6)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_lrg.ml.html">src/pc_lrg.ml</a></li><li><a href="pc_mfd_riem.ml.html">src/pc_mfd_riem.ml</a></li><li><a href="pc_mfd_maps.ml.html">src/pc_mfd_maps.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_pde_iface.ml.html">src/pc_pde_iface.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="172"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* pc_mfd_fields: a small vocabulary for fields on manifolds: the Lie        *)</c>
+<c>(* derivative llie of a matrix field along a vector field and the Riemannian *)</c>
+<c>(* divergence ldiv on open sets of real^N; the divergence mfd_div of a       *)</c>
+<c>(* vector field on a manifold (preferred coordinates); smooth                *)</c>
+<c>(* symmetric-2-tensor-type fields mfd_tensor2_smooth (matrices in preferred  *)</c>
+<c>(* coordinates with the transformation law of metrics).  Basic facts:        *)</c>
+<c>(* locality, metrics are smooth tensor fields, linearity of chart            *)</c>
+<c>(* representatives.  (The pullback of a metric by a map is                   *)</c>
+<c>(* mfd_pullback_metric of pc_mfd_restrict.)                                  *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_lrg.ml.html"><g>"src/pc_lrg.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_mfd_riem.ml.html"><g>"src/pc_mfd_riem.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_mfd_maps.ml.html"><g>"src/pc_mfd_maps.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* Lie derivative of a matrix field G along a vector field X on real^N:     *)</c>
+<c>(* (L_X G)_ij = X^k d_k G_ij + G_kj d_i X^k + G_ik d_j X^k.                  *)</c>
+
+<k>let</k> <d s=3>llie</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>llie</d> (X:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) (G:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) (y:<a s=7>real</a>^N) =
+    <a s=8>mderiv</a> G y (X y) <m c=1>+</m>
+    <a s=12>transp</a>(<a s=13>matrix</a>(<a s=14>frechet_derivative</a> X (<a s=15>at</a> y))) <m c=2>**</m> G y <m c=1>+</m>
+    G y <m c=2>**</m> <a s=13>matrix</a>(<a s=14>frechet_derivative</a> X (<a s=15>at</a> y))`</t>;;
+
+<c>(* Riemannian divergence d_i Z^i + Gamma^i_ik Z^k of a vector field.         *)</c>
+
+<k>let</k> <d s=20>ldiv</d> = <m c=0>new_definition</m>
+ <t>`<d s=21>ldiv</d> (G:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) (Z:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) (y:<a s=7>real</a>^N) =
+    <a s=22>trace</a>(<a s=13>matrix</a>(<a s=14>frechet_derivative</a> Z (<a s=15>at</a> y))) <m c=1>+</m>
+    <a s=23>sum</a>(1<a s=24>..</a><a s=25>dimindex</a>(:N)) (\<v>i</v>. (<a s=26>christoffel</a> G y (<a s=27>basis</a> <v>i</v>) (Z y))<a s=28>$</a><v>i</v>)`</t>;;
+
+<c>(* The divergence of a vector field Z on a manifold (Z given by its          *)</c>
+<c>(* coordinate vectors in the preferred charts, as for mfd_vrep).             *)</c>
+
+<k>let</k> <d s=29>mfd_div</d> = <m c=0>new_definition</m>
+ <t>`<d s=30>mfd_div</d> (atlas:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))-&gt;bool) (g:A-&gt;<a s=7>real</a>^N^N) (Z:A-&gt;<a s=7>real</a>^N) (x:A) =
+    <a s=21>ldiv</a> (<a s=31>metric_local</a> atlas (<a s=32>chart_at</a> atlas x) g)
+         (<a s=33>mfd_vrep</a> atlas Z (<a s=32>chart_at</a> atlas x)) (<a s=34>SND</a>(<a s=32>chart_at</a> atlas x) x)`</t>;;
+
+<c>(* Smooth fields of bilinear forms (matrices in preferred coordinates,       *)</c>
+<c>(* transforming like metrics): all chart representatives are smooth.         *)</c>
+
+<k>let</k> <d s=35>mfd_tensor2_smooth</d> = <m c=0>new_definition</m>
+ <t>`<d s=36>mfd_tensor2_smooth</d> (atlas:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))-&gt;bool) (v:A-&gt;<a s=7>real</a>^N^N) &lt;=&gt;
+    <a s=37>!</a><v>c</v>. <v>c</v> <a s=38>IN</a> atlas
+        <a s=39>==&gt;</a> <m c=3>smooth_map_on</m> (<a s=42>IMAGE</a> (<a s=34>SND</a> <v>c</v>) (<a s=43>FST</a> <v>c</v>))
+              ((<a s=44>vectorize</a>:<a s=7>real</a>^N^N-&gt;<a s=7>real</a>^(N,N)finite_prod) <a s=45>o</a> <a s=31>metric_local</a> atlas <v>c</v> v)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Locality.                                                                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=46>MDERIV_LOCAL</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a>(<v>G1</v>:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) <v>G2</v> <v>s</v> <v>y</v> <v>w</v>.
+        <a s=48>open</a> <v>s</v> <a s=49>/\</a> <v>y</v> <a s=38>IN</a> <v>s</v> <a s=49>/\</a> (<a s=37>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <v>s</v> <a s=39>==&gt;</a> <v>G1</v> <v>z</v> = <v>G2</v> <v>z</v>)
+        <a s=39>==&gt;</a> <a s=8>mderiv</a> <v>G1</v> <v>y</v> <v>w</v> = <a s=8>mderiv</a> <v>G2</v> <v>y</v> <v>w</v>`</t>,
+  <a s=50>REPEAT</a> <a s=51>STRIP_TAC</a> <a s=52>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=54>mderiv</a>] <a s=52>THEN</a> <a s=55>AP_TERM_TAC</a> <a s=52>THEN</a> <a s=56>AP_THM_TAC</a> <a s=52>THEN</a>
+  <a s=57>MATCH_MP_TAC</a> <a s=58>LRG_FRECHET_DERIVATIVE_EQ_OPEN</a> <a s=52>THEN</a>
+  <a s=59>EXISTS_TAC</a> <t>`s:<a s=7>real</a>^N-&gt;bool`</t> <a s=52>THEN</a> <a s=60>ASM_SIMP_TAC</a>[<a s=61>o_THM</a>]);;
+
+<k>let</k> <d s=62>LLIE_LOCAL</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a>(<v>X1</v>:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) <v>X2</v> (<v>G1</v>:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) <v>G2</v> <v>s</v> <v>y</v>.
+        <a s=48>open</a> <v>s</v> <a s=49>/\</a> <v>y</v> <a s=38>IN</a> <v>s</v> <a s=49>/\</a> (<a s=37>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <v>s</v> <a s=39>==&gt;</a> <v>X1</v> <v>z</v> = <v>X2</v> <v>z</v> <a s=49>/\</a> <v>G1</v> <v>z</v> = <v>G2</v> <v>z</v>)
+        <a s=39>==&gt;</a> <a s=6>llie</a> <v>X1</v> <v>G1</v> <v>y</v> = <a s=6>llie</a> <v>X2</v> <v>G2</v> <v>y</v>`</t>,
+  <a s=50>REPEAT</a> <a s=51>STRIP_TAC</a> <a s=52>THEN</a>
+  <a s=63>SUBGOAL_THEN</a> <t>`(X1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) y = X2 y <a s=49>/\</a> (G1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) y = G2 y`</t>
+  <a s=64>STRIP_ASSUME_TAC</a> <a s=65>THENL</a> [<a s=66>ASM_MESON_TAC</a>[]; <a s=67>ALL_TAC</a>] <a s=52>THEN</a>
+  <a s=63>SUBGOAL_THEN</a>
+   <t>`<a s=14>frechet_derivative</a> (X1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) (<a s=15>at</a> y) = <a s=14>frechet_derivative</a> X2 (<a s=15>at</a> y)`</t>
+  <a s=68>ASSUME_TAC</a> <a s=65>THENL</a>
+   [<a s=57>MATCH_MP_TAC</a> <a s=58>LRG_FRECHET_DERIVATIVE_EQ_OPEN</a> <a s=52>THEN</a>
+    <a s=59>EXISTS_TAC</a> <t>`s:<a s=7>real</a>^N-&gt;bool`</t> <a s=52>THEN</a> <a s=66>ASM_MESON_TAC</a>[];
+    <a s=67>ALL_TAC</a>] <a s=52>THEN</a>
+  <a s=63>SUBGOAL_THEN</a> <t>`<a s=37>!</a><v>w</v>. <a s=8>mderiv</a> (G1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) y <v>w</v> = <a s=8>mderiv</a> G2 y <v>w</v>`</t> <a s=68>ASSUME_TAC</a> <a s=65>THENL</a>
+   [<a s=69>GEN_TAC</a> <a s=52>THEN</a> <a s=57>MATCH_MP_TAC</a> <a s=46>MDERIV_LOCAL</a> <a s=52>THEN</a>
+    <a s=59>EXISTS_TAC</a> <t>`s:<a s=7>real</a>^N-&gt;bool`</t> <a s=52>THEN</a> <a s=66>ASM_MESON_TAC</a>[];
+    <a s=67>ALL_TAC</a>] <a s=52>THEN</a>
+  <a s=70>ASM_REWRITE_TAC</a>[<a s=3>llie</a>]);;
+
+<k>let</k> <d s=71>LDIV_LOCAL</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a>(<v>G1</v>:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) <v>G2</v> (<v>Z1</v>:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) <v>Z2</v> <v>s</v> <v>y</v>.
+        <a s=48>open</a> <v>s</v> <a s=49>/\</a> <v>y</v> <a s=38>IN</a> <v>s</v> <a s=49>/\</a> (<a s=37>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <v>s</v> <a s=39>==&gt;</a> <v>G1</v> <v>z</v> = <v>G2</v> <v>z</v> <a s=49>/\</a> <v>Z1</v> <v>z</v> = <v>Z2</v> <v>z</v>)
+        <a s=39>==&gt;</a> <a s=21>ldiv</a> <v>G1</v> <v>Z1</v> <v>y</v> = <a s=21>ldiv</a> <v>G2</v> <v>Z2</v> <v>y</v>`</t>,
+  <a s=50>REPEAT</a> <a s=51>STRIP_TAC</a> <a s=52>THEN</a>
+  <a s=63>SUBGOAL_THEN</a> <t>`(Z1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) y = Z2 y`</t> <a s=68>ASSUME_TAC</a> <a s=65>THENL</a>
+   [<a s=66>ASM_MESON_TAC</a>[]; <a s=67>ALL_TAC</a>] <a s=52>THEN</a>
+  <a s=63>SUBGOAL_THEN</a>
+   <t>`<a s=14>frechet_derivative</a> (Z1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) (<a s=15>at</a> y) = <a s=14>frechet_derivative</a> Z2 (<a s=15>at</a> y)`</t>
+  <a s=68>ASSUME_TAC</a> <a s=65>THENL</a>
+   [<a s=57>MATCH_MP_TAC</a> <a s=58>LRG_FRECHET_DERIVATIVE_EQ_OPEN</a> <a s=52>THEN</a>
+    <a s=59>EXISTS_TAC</a> <t>`s:<a s=7>real</a>^N-&gt;bool`</t> <a s=52>THEN</a> <a s=66>ASM_MESON_TAC</a>[];
+    <a s=67>ALL_TAC</a>] <a s=52>THEN</a>
+  <a s=63>SUBGOAL_THEN</a>
+   <t>`<a s=37>!</a><v>u</v> <v>v</v>. <a s=26>christoffel</a> (G1:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N^N) y <v>u</v> <v>v</v> = <a s=26>christoffel</a> G2 y <v>u</v> <v>v</v>`</t>
+  <a s=68>ASSUME_TAC</a> <a s=65>THENL</a>
+   [<a s=50>REPEAT</a> <a s=69>GEN_TAC</a> <a s=52>THEN</a> <a s=57>MATCH_MP_TAC</a> <a s=72>CHRISTOFFEL_LOCAL</a> <a s=52>THEN</a>
+    <a s=59>EXISTS_TAC</a> <t>`s:<a s=7>real</a>^N-&gt;bool`</t> <a s=52>THEN</a> <a s=66>ASM_MESON_TAC</a>[];
+    <a s=67>ALL_TAC</a>] <a s=52>THEN</a>
+  <a s=70>ASM_REWRITE_TAC</a>[<a s=20>ldiv</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Chart representatives are linear in the field; metrics are smooth tensor  *)</c>
+<c>(* fields; smooth tensor fields form a vector space.                         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=73>METRIC_LOCAL_ADD</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a><v>atlas</v> <v>c</v> (<v>g</v>:A-&gt;<a s=7>real</a>^N^N) <v>h</v>.
+        <a s=31>metric_local</a> <v>atlas</v> <v>c</v> (\<v>x</v>. <v>g</v> <v>x</v> <m c=1>+</m> <v>h</v> <v>x</v>) =
+        (\<v>y</v>. <a s=31>metric_local</a> <v>atlas</v> <v>c</v> <v>g</v> <v>y</v> <m c=1>+</m> <a s=31>metric_local</a> <v>atlas</v> <v>c</v> <v>h</v> <v>y</v>)`</t>,
+  <a s=53>REWRITE_TAC</a>[<a s=74>metric_local</a>; <a s=75>FUN_EQ_THM</a>] <a s=52>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=76>MATRIX_ADD_LDISTRIB</a>; <a s=77>MATRIX_ADD_RDISTRIB</a>]);;
+
+<k>let</k> <d s=78>METRIC_LOCAL_SUB</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a><v>atlas</v> <v>c</v> (<v>g</v>:A-&gt;<a s=7>real</a>^N^N) <v>h</v>.
+        <a s=31>metric_local</a> <v>atlas</v> <v>c</v> (\<v>x</v>. <v>g</v> <v>x</v> <m c=4>-</m> <v>h</v> <v>x</v>) =
+        (\<v>y</v>. <a s=31>metric_local</a> <v>atlas</v> <v>c</v> <v>g</v> <v>y</v> <m c=4>-</m> <a s=31>metric_local</a> <v>atlas</v> <v>c</v> <v>h</v> <v>y</v>)`</t>,
+  <a s=53>REWRITE_TAC</a>[<a s=74>metric_local</a>; <a s=75>FUN_EQ_THM</a>] <a s=52>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=83>MATRIX_SUB_LDISTRIB</a>; <a s=84>MATRIX_SUB_RDISTRIB</a>]);;
+
+<k>let</k> <d s=85>RIEMANNIAN_METRIC_TENSOR2_SMOOTH</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a><v>atlas</v> (<v>g</v>:A-&gt;<a s=7>real</a>^N^N).
+        <a s=86>riemannian_metric</a> <v>atlas</v> <v>g</v> <a s=39>==&gt;</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> <v>g</v>`</t>,
+  <a s=53>REWRITE_TAC</a>[<a s=87>riemannian_metric</a>; <a s=88>metric_field</a>; <a s=35>mfd_tensor2_smooth</a>] <a s=52>THEN</a>
+  <a s=89>MESON_TAC</a>[]);;
+
+<k>let</k> <d s=90>MFD_TENSOR2_SMOOTH_ADD</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a><v>top</v> <v>atlas</v> (<v>g</v>:A-&gt;<a s=7>real</a>^N^N) <v>h</v>.
+        <a s=91>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=49>/\</a>
+        <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> <v>g</v> <a s=49>/\</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> <v>h</v>
+        <a s=39>==&gt;</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> (\<v>x</v>. <v>g</v> <v>x</v> <m c=1>+</m> <v>h</v> <v>x</v>)`</t>,
+  <a s=53>REWRITE_TAC</a>[<a s=35>mfd_tensor2_smooth</a>; <a s=73>METRIC_LOCAL_ADD</a>; <a s=92>o_DEF</a>; <a s=93>VECTORIZE_ADD</a>] <a s=52>THEN</a>
+  <a s=50>REPEAT</a> <a s=51>STRIP_TAC</a> <a s=52>THEN</a> <a s=57>MATCH_MP_TAC</a> <a s=94>SMOOTH_MAP_ON_ADD_OPEN</a> <a s=52>THEN</a>
+  <a s=50>REPEAT</a> <a s=95>CONJ_TAC</a> <a s=65>THENL</a>
+   [<a s=96>MP_TAC</a>(<a s=97>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))-&gt;bool`</t>;
+                   <t>`<a s=43>FST</a>(c:(A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))`</t>; <t>`<a s=34>SND</a>(c:(A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))`</t>]
+                  <a s=98>SMOOTH_MANIFOLD_ATLAS_CHART</a>) <a s=52>THEN</a>
+    <a s=70>ASM_REWRITE_TAC</a>[<a s=99>PAIR</a>] <a s=52>THEN</a> <a s=100>SIMP_TAC</a>[];
+    <a s=60>ASM_SIMP_TAC</a>[];
+    <a s=60>ASM_SIMP_TAC</a>[]]);;
+
+<k>let</k> <d s=101>MFD_TENSOR2_SMOOTH_SUB</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a><v>top</v> <v>atlas</v> (<v>g</v>:A-&gt;<a s=7>real</a>^N^N) <v>h</v>.
+        <a s=91>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=49>/\</a>
+        <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> <v>g</v> <a s=49>/\</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> <v>h</v>
+        <a s=39>==&gt;</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> (\<v>x</v>. <v>g</v> <v>x</v> <m c=4>-</m> <v>h</v> <v>x</v>)`</t>,
+  <a s=53>REWRITE_TAC</a>[<a s=35>mfd_tensor2_smooth</a>; <a s=78>METRIC_LOCAL_SUB</a>; <a s=92>o_DEF</a>; <a s=102>VECTORIZE_SUB</a>] <a s=52>THEN</a>
+  <a s=50>REPEAT</a> <a s=51>STRIP_TAC</a> <a s=52>THEN</a> <a s=57>MATCH_MP_TAC</a> <a s=103>SMOOTH_MAP_ON_SUB_OPEN</a> <a s=52>THEN</a>
+  <a s=50>REPEAT</a> <a s=95>CONJ_TAC</a> <a s=65>THENL</a>
+   [<a s=96>MP_TAC</a>(<a s=97>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))-&gt;bool`</t>;
+                   <t>`<a s=43>FST</a>(c:(A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))`</t>; <t>`<a s=34>SND</a>(c:(A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))`</t>]
+                  <a s=98>SMOOTH_MANIFOLD_ATLAS_CHART</a>) <a s=52>THEN</a>
+    <a s=70>ASM_REWRITE_TAC</a>[<a s=99>PAIR</a>] <a s=52>THEN</a> <a s=100>SIMP_TAC</a>[];
+    <a s=60>ASM_SIMP_TAC</a>[];
+    <a s=60>ASM_SIMP_TAC</a>[]]);;
+
+<k>let</k> <d s=104>MFD_TENSOR2_SMOOTH_CMUL</d> = <a s=47>prove</a>
+ (<t>`<a s=37>!</a><v>top</v> <v>atlas</v> (<v>g</v>:A-&gt;<a s=7>real</a>^N^N) <v>k</v>.
+        <a s=91>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=49>/\</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> <v>g</v>
+        <a s=39>==&gt;</a> <a s=36>mfd_tensor2_smooth</a> <v>atlas</v> (\<v>x</v>. <v>k</v> <a s=105>%%</a> <v>g</v> <v>x</v>)`</t>,
+  <a s=53>REWRITE_TAC</a>[<a s=35>mfd_tensor2_smooth</a>; <a s=106>METRIC_LOCAL_CMUL</a>; <a s=92>o_DEF</a>; <a s=107>VECTORIZE_CMUL</a>] <a s=52>THEN</a>
+  <a s=50>REPEAT</a> <a s=51>STRIP_TAC</a> <a s=52>THEN</a> <a s=57>MATCH_MP_TAC</a> <a s=108>SMOOTH_MAP_ON_CMUL_OPEN</a> <a s=52>THEN</a>
+  <a s=95>CONJ_TAC</a> <a s=65>THENL</a>
+   [<a s=96>MP_TAC</a>(<a s=97>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))-&gt;bool`</t>;
+                   <t>`<a s=43>FST</a>(c:(A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))`</t>; <t>`<a s=34>SND</a>(c:(A-&gt;bool)#(A-&gt;<a s=7>real</a>^N))`</t>]
+                  <a s=98>SMOOTH_MANIFOLD_ATLAS_CHART</a>) <a s=52>THEN</a>
+    <a s=70>ASM_REWRITE_TAC</a>[<a s=99>PAIR</a>] <a s=52>THEN</a> <a s=100>SIMP_TAC</a>[];
+    <a s=60>ASM_SIMP_TAC</a>[]]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[209,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[189,"pc_lrg.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1130,"../../hol-light/Multivariate/derivatives.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1131,"../../hol-light/Multivariate/determinants.ml.html"],[1175,"../../hol-light/iterate.ml.html"],[1153,"../../hol-light/cart.ml.html"],[219,"pc_mfd_riem.ml.html"],[200,"pc_mfd_base.ml.html"],[216,"pc_mfd_maps.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1196,"../../hol-light/sets.ml.html"],[16,"ns_smooth.ml.html"],[1103,"poincare_statement.ml.html"],[1137,"../../hol-light/Multivariate/misc.ml.html"],[1203,"../../hol-light/trivia.ml.html"],[1200,"../../hol-light/tactics.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1181,"../../hol-light/meson.ml.html"],[1154,"../../hol-light/class.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,23,0],[4,575,19],[5,150,27],[3,24,13],[6,1556,379],[7,27,114],[8,105,570],[9,49,270],[10,2659,1253],[10,2681,1259],[10,3390,1267],[11,375,214],[12,2888,2530],[1,604,245],[10,2666,1255],[10,2671,1256],[10,2675,1257],[3,31,1],[3,32,14],[13,19,341],[14,2070,351],[14,19,341],[15,15,106],[7,36,115],[10,1837,1246],[15,116,107],[3,39,2],[3,40,15],[16,30,20],[17,23,20],[18,121,54],[5,71,71],[3,47,3],[3,48,16],[19,244,70],[20,39,680],[19,159,69],[21,901,113],[22,42,10],[20,145,698],[5,68,70],[23,480,197],[24,19,17],[3,57,4],[25,907,115],[12,21,2515],[19,98,68],[25,183,16],[25,688,89],[25,134,8],[26,666,55],[7,26,0],[25,392,50],[25,396,51],[25,582,73],[7,110,12],[25,474,64],[26,738,76],[24,24,2],[3,65,5],[25,705,92],[25,671,85],[25,134,9],[27,979,70],[25,177,14],[25,249,32],[25,518,65],[26,675,59],[3,84,6],[7,736,49],[3,110,7],[16,29,1],[28,35,3],[10,2880,405],[10,2918,411],[3,117,8],[8,122,571],[1,1764,255],[9,842,281],[10,2662,1254],[10,2923,412],[10,2928,413],[3,124,9],[16,38,21],[16,37,2],[7,80,8],[27,981,71],[3,130,10],[22,79,13],[24,18,0],[10,4148,619],[21,1240,47],[25,538,67],[25,446,58],[19,294,36],[17,26,2],[5,95,20],[26,732,73],[3,145,11],[10,4158,621],[21,1256,49],[3,160,12],[10,2653,1251],[16,356,18],[10,4153,620],[21,1264,50]];window.HOLDOC_SETS=[[4,5],[9,10,11],[16,17,18,19],[40,41],[79,80,81,82]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>holtrace/trace_spine.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">holtrace/trace_spine.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/holtrace/trace_spine.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (15)</summary><ul class="outline"><li class="k-value"><a href="#L24" title="VECTOR_ARITH">VECTOR_ARITH</a></li>
+<li class="k-value"><a href="#L25" title="NORM_ARITH">NORM_ARITH</a></li>
+<li class="k-value"><a href="#L27" title="ht_work">ht_work</a></li>
+<li class="k-value"><a href="#L28" title="ht_first">ht_first</a></li>
+<li class="k-value"><a href="#L29" title="ht_last">ht_last</a></li>
+<li class="k-value"><a href="#L30" title="ht_trace_path">ht_trace_path</a></li>
+<li class="k-value"><a href="#L35" title="ht_rec_files">ht_rec_files</a></li>
+<li class="k-value"><a href="#L36" title="ht_rec_done">ht_rec_done</a></li>
+<li class="k-value"><a href="#L36" title="ht_rec_pos">ht_rec_pos</a></li>
+<li class="k-value"><a href="#L37" title="ht_poll_record">ht_poll_record</a></li>
+<li class="k-value"><a href="#L58" title="ht_wait_record">ht_wait_record</a></li>
+<li class="k-value"><a href="#L66" title="ht_trace_fd">ht_trace_fd</a></li>
+<li class="k-value"><a href="#L76" title="ht_continue_trace_in">ht_continue_trace_in</a></li>
+<li class="k-value"><a href="#L95" title="ht_part_complete">ht_part_complete</a></li>
+<li class="k-value"><a href="#L106" title="ht_trace_part">ht_trace_part</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="link_prelude.ml.html">holtrace/link_prelude.ml</a></li><li><a href="../../hol-light/Multivariate/cauchy.ml.html">Multivariate/cauchy.ml</a></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">Multivariate/lpspaces.ml</a></li><li><a href="../../hol-light/100/green.ml.html">100/green.ml</a></li><li><a href="name_headlines.ml.html">holtrace/name_headlines.ml</a></li></ul></details>
+<details><summary>Loaded by (0)</summary><ul></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="138"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* HOLTrace parts HT_FIRST to HT_LAST from one session (Linux).  The session *)</c>
+<c>(* loads the base library and the files of the parts in stub mode, as        *)</c>
+<c>(* trace_part.ml does, but only once: before loading the files of part k it  *)</c>
+<c>(* forks a process that traces part k.  The forked process continues the     *)</c>
+<c>(* trace in WORK/partk.50 (a copy of this session's trace so far), writes    *)</c>
+<c>(* its output to WORK/tracek.log, loads the files of part k in full mode and *)</c>
+<c>(* stops; so WORK/partk.50 is the trace that trace_part.ml with HT_PART=k    *)</c>
+<c>(* would write.  A part whose trace is complete is not traced again.  This   *)</c>
+<c>(* session may run while the record is being made                            *)</c>
+<c>(* (record_counter.ml): before loading a file in stub mode it waits until    *)</c>
+<c>(* the record has passed that file (HT_RECORD_LOG) and reads the new lines   *)</c>
+<c>(* of HT_COUNTS.  Run in the repository root with HOLTRACE_SAVE (an absolute *)</c>
+<c>(* path, for this session's own trace), HT_COUNTS, HT_RECORD_LOG, HT_WORK,   *)</c>
+<c>(* HT_FIRST and HT_LAST set; holtrace/run_holtrace.sh does this.             *)</c>
+<c>(* ========================================================================= *)</c>
+
+#load <g>"unix.cma"</g>;;
+<m c=0>loadt</m> <a href="link_prelude.ml.html"><g>"holtrace/link_prelude.ml"</g></a>;;
+<m c=1>needs</m> <a href="../../hol-light/Multivariate/cauchy.ml.html"><g>"Multivariate/cauchy.ml"</g></a>;;
+<m c=1>needs</m> <a href="../../hol-light/Multivariate/lpspaces.ml.html"><g>"Multivariate/lpspaces.ml"</g></a>;;
+<m c=1>needs</m> <a href="../../hol-light/100/green.ml.html"><g>"100/green.ml"</g></a>;;
+<a s=4>ht_after_base</a> ();;
+<k>let</k> <d s=5>VECTOR_ARITH</d> = <a s=6>ht_rule1</a> <m c=2>VECTOR_ARITH</m>;;
+<k>let</k> <d s=8>NORM_ARITH</d> = <a s=6>ht_rule1</a> <m c=3>NORM_ARITH</m>;;
+
+<k>let</k> <d s=10>ht_work</d> = Sys.getenv <g>"HT_WORK"</g>;;
+<k>let</k> <d s=11>ht_first</d> = int_of_string (Sys.getenv <g>"HT_FIRST"</g>);;
+<k>let</k> <d s=12>ht_last</d> = int_of_string (Sys.getenv <g>"HT_LAST"</g>);;
+<k>let</k> <d s=13>ht_trace_path</d> = Sys.getenv <g>"HOLTRACE_SAVE"</g>;;
+Sys.set_signal Sys.sigchld Sys.Signal_ignore;;
+
+<c>(* Wait until the record has passed file f, then read the new lines of       *)</c>
+<c>(* HT_COUNTS.                                                                *)</c>
+<k>let</k> <d s=14>ht_rec_files</d> = (Hashtbl.create 2000 : (string, unit) Hashtbl.t);;
+<k>let</k> <d s=15>ht_rec_pos</d> = ref 0 <k>and</k> <d s=16>ht_rec_done</d> = ref <k>false</k>;;
+<k>let</k> <d s=17>ht_poll_record</d> () =
+  <k>let</k> f = Sys.getenv <g>"HT_RECORD_LOG"</g> <k>in</k>
+  <k>let</k> ic = Stdlib.open_in_bin <a href="#L38">f</a> <k>in</k>
+  <k>let</k> len = in_channel_length <a href="#L39">ic</a> <k>in</k>
+  <k>let</k> s = <k>if</k> <a href="#L40">len</a> &gt; !<a s=15>ht_rec_pos</a> <k>then</k>
+            (seek_in <a href="#L39">ic</a> !<a s=15>ht_rec_pos</a>; really_input_string <a href="#L39">ic</a> (<a href="#L40">len</a> - !<a s=15>ht_rec_pos</a>))
+          <k>else</k> <g>""</g> <k>in</k>
+  Stdlib.close_in <a href="#L39">ic</a>;
+  <k>match</k> String.rindex_opt <a href="#L41">s</a> '\n' <k>with</k>
+  | None -&gt; ()
+  | Some last -&gt;
+      List.iter (<k>fun</k> l -&gt;
+          <k>let</k> ws = List.filter (<k>fun</k> w -&gt; <a href="#L49">w</a> &lt;&gt; <g>""</g>) (String.split_on_char ' ' <a href="#L48">l</a>) <k>in</k>
+          <k>let</k> <k>rec</k> scan = <k>function</k>
+            | <g>"RECORD_FILE_DONE"</g> :: g :: _ -&gt; Hashtbl.replace <a s=14>ht_rec_files</a> <a href="#L51">g</a> ()
+            | <g>"RECORD_DONE"</g> :: _ -&gt; <a s=16>ht_rec_done</a> := <k>true</k>
+            | _ :: r -&gt; <a href="#L50">scan</a> <a href="#L53">r</a>
+            | [] -&gt; () <k>in</k>
+          <a href="#L50">scan</a> <a href="#L49">ws</a>)
+        (String.split_on_char '\n' (String.sub <a href="#L41">s</a> 0 <a href="#L47">last</a>));
+      <a s=15>ht_rec_pos</a> := !<a s=15>ht_rec_pos</a> + <a href="#L47">last</a> + 1;;
+<k>let</k> <d s=18>ht_wait_record</d> f =
+  <a s=17>ht_poll_record</a> ();
+  <k>while</k> not (!<a s=16>ht_rec_done</a> || Hashtbl.mem <a s=14>ht_rec_files</a> <a href="#L58">f</a>) <k>do</k>
+    Unix.sleep 20; <a s=17>ht_poll_record</a> ()
+  <k>done</k>;
+  <a s=19>ht_read_counts</a> ();;
+
+<c>(* The file descriptor of this session's trace, found through /proc.         *)</c>
+<k>let</k> <d s=20>ht_trace_fd</d> () =
+  <k>let</k> d = <g>"/proc/self/fd"</g> <k>in</k>
+  <k>let</k> fds = List.filter (<k>fun</k> e -&gt; <k>try</k> Unix.readlink (<a href="#L67">d</a> ^ <g>"/"</g> ^ <a href="#L68">e</a>) = <a s=13>ht_trace_path</a> <k>with</k> _ -&gt; <k>false</k>)
+              (Array.to_list (Sys.readdir <a href="#L67">d</a>)) <k>in</k>
+  <k>match</k> <a href="#L68">fds</a> <k>with</k>
+  | [e] -&gt; (Obj.magic (int_of_string <a href="#L71">e</a>) : Unix.file_descr)
+  | _ -&gt; failwith <g>"ht_trace_fd: trace file not found"</g>;;
+
+<c>(* In the forked process: copy the trace so far to file g, and continue the  *)</c>
+<c>(* trace there (HOLTrace writes each line at once, so nothing is buffered).  *)</c>
+<k>let</k> <d s=21>ht_continue_trace_in</d> g =
+  <k>let</k> fd = <a s=20>ht_trace_fd</a> () <k>in</k>
+  <k>let</k> ic = Stdlib.open_in_bin <a s=13>ht_trace_path</a> <k>in</k>
+  <k>let</k> n = in_channel_length <a href="#L78">ic</a> <k>in</k>
+  <k>let</k> oc = Stdlib.open_out_bin <a href="#L76">g</a> <k>in</k>
+  <k>let</k> buf = Bytes.create 1048576 <k>in</k>
+  <k>let</k> <k>rec</k> copy left =
+    <k>if</k> <a href="#L82">left</a> &gt; 0 <k>then</k> <k>begin</k>
+      <k>let</k> k = input <a href="#L78">ic</a> <a href="#L81">buf</a> 0 (min <a href="#L82">left</a> (Bytes.length <a href="#L81">buf</a>)) <k>in</k>
+      <k>if</k> <a href="#L84">k</a> = 0 <k>then</k> failwith <g>"ht_continue_trace_in: short trace"</g>;
+      output <a href="#L80">oc</a> <a href="#L81">buf</a> 0 <a href="#L84">k</a>; <a href="#L82">copy</a> (<a href="#L82">left</a> - <a href="#L84">k</a>)
+    <k>end</k> <k>in</k>
+  <a href="#L82">copy</a> <a href="#L79">n</a>;
+  Stdlib.close_in <a href="#L78">ic</a>;
+  Stdlib.flush <a href="#L80">oc</a>;
+  Unix.dup2 (Unix.descr_of_out_channel <a href="#L80">oc</a>) <a href="#L77">fd</a>;
+  Stdlib.close_out <a href="#L80">oc</a>;;
+
+<c>(* A part is complete if its trace log has its PART_DONE line.              *)</c>
+<k>let</k> <d s=22>ht_part_complete</d> k =
+  <k>let</k> f = Printf.sprintf <g>"%s/trace%d.log"</g> <a s=10>ht_work</a> <a href="#L95">k</a> <k>in</k>
+  Sys.file_exists <a href="#L96">f</a> &amp;&amp; Sys.file_exists (Printf.sprintf <g>"%s/part%d.50"</g> <a s=10>ht_work</a> <a href="#L95">k</a>) &amp;&amp;
+  (<k>let</k> ic = Stdlib.open_in_bin <a href="#L96">f</a> <k>in</k>
+   <k>let</k> s = really_input_string <a href="#L98">ic</a> (in_channel_length <a href="#L98">ic</a>) <k>in</k>
+   Stdlib.close_in <a href="#L98">ic</a>;
+   <k>let</k> pat = Printf.sprintf <g>"PART_DONE part=%d "</g> <a href="#L95">k</a> <k>in</k>
+   <k>let</k> n = String.length <a href="#L99">s</a> <k>and</k> m = String.length <a href="#L101">pat</a> <k>in</k>
+   <k>let</k> <k>rec</k> find i = <a href="#L103">i</a> + <a href="#L102">m</a> &lt;= <a href="#L102">n</a> &amp;&amp; (String.sub <a href="#L99">s</a> <a href="#L103">i</a> <a href="#L102">m</a> = <a href="#L101">pat</a> || <a href="#L103">find</a> (<a href="#L103">i</a> + 1)) <k>in</k>
+   <a href="#L103">find</a> 0);;
+
+<k>let</k> <d s=23>ht_trace_part</d> k =
+  <k>if</k> <a s=22>ht_part_complete</a> <a href="#L106">k</a> <k>then</k> Printf.printf <g>"SPINE_SKIP part=%d (complete)\n%!"</g> <a href="#L106">k</a> <k>else</k> <k>begin</k>
+  Format.print_flush (); flush stdout; flush stderr;
+  <k>match</k> Unix.fork () <k>with</k>
+  | 0 -&gt;
+      (<k>try</k>
+         <k>let</k> lc = Stdlib.open_out_bin (Printf.sprintf <g>"%s/trace%d.log"</g> <a s=10>ht_work</a> <a href="#L106">k</a>) <k>in</k>
+         Unix.dup2 (Unix.descr_of_out_channel <a href="#L112">lc</a>) Unix.stdout;
+         Unix.dup2 (Unix.descr_of_out_channel <a href="#L112">lc</a>) Unix.stderr;
+         Stdlib.close_out <a href="#L112">lc</a>;
+         <a s=21>ht_continue_trace_in</a> (Printf.sprintf <g>"%s/part%d.50"</g> <a s=10>ht_work</a> <a href="#L106">k</a>);
+         Printf.printf <g>"PART_FORKED part=%d proofs_before=%d cpu=%.0f\n%!"</g> <a href="#L106">k</a> !<a s=24>ht_seq</a> (Sys.time());
+         <a s=25>ht_home</a> := <a s=26>ht_part_list</a> <a href="#L106">k</a>;
+         List.iter <m c=1>needs</m> !<a s=25>ht_home</a>;
+         <k>if</k> List.mem <g>"src/pc_poincare_top.ml"</g> !<a s=25>ht_home</a> <k>then</k> <m c=0>loadt</m> <a href="name_headlines.ml.html"><g>"holtrace/name_headlines.ml"</g></a>;
+         Printf.printf <g>"PART_DONE part=%d links=%d stubs=%d axioms=%d proofs=%d counter_corrections=%d unproved=%d cpu=%.0f\n%!"</g>
+           <a href="#L106">k</a> !<a s=27>ht_count</a> !<a s=28>ht_stubs</a> (List.length (<a s=29>axioms</a>())) !<a s=24>ht_seq</a> !<a s=30>ht_tv_off</a> !<a s=31>ht_unproved</a> (Sys.time());
+         holtrace_stop ();
+         exit 0
+       <k>with</k> e -&gt; (Printf.printf <g>"PART_FAILED part=%d %s\n%!"</g> <a href="#L106">k</a> (Printexc.to_string <a href="#L125">e</a>); exit 1))
+  | pid -&gt; Printf.printf <g>"SPINE_FORKED part=%d pid=%d cpu=%.0f\n%!"</g> <a href="#L106">k</a> <a href="#L126">pid</a> (Sys.time())
+  <k>end</k>;;
+
+<k>for</k> k = 1 <k>to</k> <a s=12>ht_last</a> <k>do</k>
+  <k>if</k> k &gt;= <a s=11>ht_first</a> <k>then</k> <a s=23>ht_trace_part</a> k;
+  <k>if</k> k &lt; <a s=12>ht_last</a> <k>then</k>
+    List.iter (<k>fun</k> f -&gt; <a s=18>ht_wait_record</a> f; <m c=1>needs</m> f;
+                        Printf.printf <g>"SPINE_FILE_DONE %s cpu=%.0f\n%!"</g> f (Sys.time()))
+      (<a s=26>ht_part_list</a> k)
+<k>done</k>;;
+Printf.printf <g>"SPINE_DONE stubs=%d unproved=%d lazy_loads=%d cpu=%.0f\n%!"</g>
+  !<a s=28>ht_stubs</a> !<a s=31>ht_unproved</a> !<a s=32>ht_lazy_loads</a> (Sys.time());;
+holtrace_stop ();;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[7,"link_prelude.ml.html"],[13,""],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1160,"../../hol-light/fusion.ml.html"]];window.HOLDOC_SYMBOLS=[[0,113,11],[1,218,27],[0,115,12],[1,214,26],[1,337,61],[2,24,0],[1,321,49],[3,138,20],[2,25,1],[3,709,138],[2,27,2],[2,28,3],[2,29,4],[2,30,5],[2,35,6],[2,36,7],[2,36,8],[2,37,9],[2,58,10],[1,268,43],[2,66,11],[2,76,12],[2,95,13],[2,106,14],[1,261,35],[1,41,2],[1,339,62],[1,47,7],[1,47,8],[4,573,63],[1,261,37],[1,261,38],[1,188,19]];window.HOLDOC_SETS=[[0,1],[2,3],[5,7],[8,9]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

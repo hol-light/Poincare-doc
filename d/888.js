@@ -1,0 +1,1 @@
+HOLDOC.defs(888,[["theorem","P4_EXTINCTION","|- P4_EXTINCTION_STATEMENT (:A)","src/pc_p4_final.ml:16"],["theorem","P4_EXTINCTION_ALL","|- !u:A->bool. P4_EXTINCTION_STATEMENT u","src/pc_p4_final.ml:20"]]);

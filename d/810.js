@@ -1,0 +1,1 @@
+HOLDOC.defs(810,[["theorem","P3H_EXTRA_PLUS_DISC","|- !dl (hs:(A+num#num#real^3)rfs_history). p3_extra dl hs ==> p3h_plus_disc dl hs","src/pc_p3_c1712r.ml:15"],["theorem","P3_LEMMA_17_12_ROUTE","|- !u:A->bool. P3_LEMMA_17_12_ROUTE_STATEMENT u","src/pc_p3_c1712r.ml:19"]]);

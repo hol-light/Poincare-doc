@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_lim_restrict.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_lim_restrict.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_lim_restrict.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (7)</summary><ul class="outline"><li class="k-theorem"><a href="#L36" title="LIM_RESTRICT_RIEMANNIAN_SUB">LIM_RESTRICT_RIEMANNIAN_SUB</a></li>
+<li class="k-theorem"><a href="#L63" title="LIM_RESTRICT_RIEMANNIAN">LIM_RESTRICT_RIEMANNIAN</a></li>
+<li class="k-theorem"><a href="#L74" title="LIM_SCALAR_RESTRICT_LOCAL">LIM_SCALAR_RESTRICT_LOCAL</a></li>
+<li class="k-theorem"><a href="#L124" title="LIM_SECTIONAL_RESTRICT_LOCAL">LIM_SECTIONAL_RESTRICT_LOCAL</a></li>
+<li class="k-theorem"><a href="#L183" title="LIM_SECTIONAL_SET_RESTRICT_LOCAL">LIM_SECTIONAL_SET_RESTRICT_LOCAL</a></li>
+<li class="k-theorem"><a href="#L237" title="LIM_SEC_MIN_RESTRICT_LOCAL">LIM_SEC_MIN_RESTRICT_LOCAL</a></li>
+<li class="k-theorem"><a href="#L250" title="LIM_RESTRICT_CURV">LIM_RESTRICT_CURV</a></li></ul></details>
+<details open><summary>Loads (4)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_rfs_history.ml.html">src/pc_rfs_history.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_p2c_horns.ml.html">src/pc_p2c_horns.ml</a></li><li><a href="pc_p3e_surgevent.ml.html">src/pc_p3e_surgevent.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="269"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Restrictions of metrics that are Riemannian only on an open set W, e.g.   *)</c>
+<c>(* limit metrics (rfs_limit_metric) on Omega.  If restrict_metric atlas W g  *)</c>
+<c>(* is a Riemannian metric of (W, restrict_atlas atlas W), its scalar         *)</c>
+<c>(* curvature, its sectional curvatures (up to the chart Jacobian) and its    *)</c>
+<c>(* least sectional curvature at points of W are those of g in the full       *)</c>
+<c>(* atlas.  MFD_SCALAR_RESTRICT, MFD_SECTIONAL_RESTRICT and                   *)</c>
+<c>(* MFD_SEC_MIN_RESTRICT (pc_mfd_restrict) need g Riemannian on the whole     *)</c>
+<c>(* manifold.                                                                 *)</c>
+<c>(*  - LIM_RESTRICT_RIEMANNIAN(_SUB): a limit metric restricts to a           *)</c>
+<c>(*    Riemannian metric on open subsets of Om (the lemmas                    *)</c>
+<c>(*    P3H_LIMIT_RESTRICT_RIEMANNIAN(_SUB) of pc_p3_c17vol under new names,   *)</c>
+<c>(*    which keeps the load closure of this file small);                      *)</c>
+<c>(*  - LIM_SCALAR_RESTRICT_LOCAL, LIM_SECTIONAL_RESTRICT_LOCAL,               *)</c>
+<c>(*    LIM_SECTIONAL_SET_RESTRICT_LOCAL, LIM_SEC_MIN_RESTRICT_LOCAL;          *)</c>
+<c>(*  - LIM_RESTRICT_CURV: for a limit metric gl on Om, the scalar curvature   *)</c>
+<c>(*    and the least sectional curvature of restrict_metric atlas Om gl      *)</c>
+<c>(*    equal those of gl on Om (used for the maximal extension at the        *)</c>
+<c>(*    singular time, MT Thm 11.19, and for MT Lemma 15.11).                 *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_rfs_history.ml.html"><g>"src/pc_rfs_history.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ========================================================================= *)</c>
+<c>(* Restricted limit metrics are Riemannian; scalar, sectional and least      *)</c>
+<c>(* sectional curvature of a metric that is Riemannian on W only, read in the *)</c>
+<c>(* restricted atlas.                                                         *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* Copies of P3H_LIMIT_RESTRICT_RIEMANNIAN_SUB and                           *)</c>
+<c>(* P3H_LIMIT_RESTRICT_RIEMANNIAN (pc_p3_c17vol) under new names.             *)</c>
+
+<k>let</k> <d s=3>LIM_RESTRICT_RIEMANNIAN_SUB</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>top (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) Om ts g gl W.
+        <a s=7>smooth_manifold_atlas</a> top atlas <a s=8>/\</a> open_in top W <a s=8>/\</a> W <a s=9>SUBSET</a> Om <a s=8>/\</a>
+        <a s=10>rfs_limit_metric</a> (top,atlas) Om ts g gl
+        <a s=11>==&gt;</a> <a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> atlas W) (<a s=14>restrict_metric</a> atlas W gl)`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=19>riemannian_metric</a>] <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=20>FORALL_PAIR_THM</a>; <a s=21>IN_RESTRICT_ATLAS</a>; <a s=22>FST</a>; <a s=23>SND</a>] <a s=17>THEN</a>
+  <a s=24>MAP_EVERY</a> <a s=25>X_GEN_TAC</a> [<t>`V:A-&gt;bool`</t>; <t>`phi:A-&gt;<a s=6>real</a>^3`</t>] <a s=17>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=27>X_CHOOSE_THEN</a> <t>`U:A-&gt;bool`</t> (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> <a s=30>SUBST1_TAC</a>)) <a s=17>THEN</a>
+  <a s=31>MATCH_MP_TAC</a> <a s=32>MFDR_METRIC_FIELD_EQ</a> <a s=17>THEN</a>
+  <a s=33>EXISTS_TAC</a> <t>`<a s=34>metric_local</a> atlas (U,phi) (gl:A-&gt;<a s=6>real</a>^3^3)`</t> <a s=17>THEN</a> <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=37>METRIC_FIELD_SUBSET</a> <a s=17>THEN</a>
+    <a s=33>EXISTS_TAC</a> <t>`<a s=38>IMAGE</a> (phi:A-&gt;<a s=6>real</a>^3) (U <a s=39>INTER</a> Om)`</t> <a s=17>THEN</a> <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+     [<a s=40>UNDISCH_TAC</a> <t>`<a s=10>rfs_limit_metric</a> (top,atlas) (Om:A-&gt;bool) ts (g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) gl`</t> <a s=17>THEN</a>
+      <a s=18>REWRITE_TAC</a>[<a s=41>rfs_limit_metric</a>] <a s=17>THEN</a>
+      <a s=26>DISCH_THEN</a>(<a s=42>MP_TAC</a> <a s=43>o</a> <a s=44>SPEC</a> <t>`(U:A-&gt;bool,phi:A-&gt;<a s=6>real</a>^3)`</t> <a s=43>o</a> <a s=45>CONJUNCT1</a>) <a s=17>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[<a s=22>FST</a>; <a s=23>SND</a>];
+      <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+    <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+     [<a s=31>MATCH_MP_TAC</a> <a s=48>MFDR_RESTRICT_IMAGE_OPEN</a> <a s=17>THEN</a>
+      <a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool`</t>] <a s=17>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=49>ASM</a> <a s=50>SET_TAC</a>[]];
+    <a s=18>REWRITE_TAC</a>[<a s=51>FORALL_IN_IMAGE</a>] <a s=17>THEN</a> <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+    <a s=31>MATCH_MP_TAC</a> <a s=52>METRIC_LOCAL_RESTRICT</a> <a s=17>THEN</a>
+    <a s=33>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]]);;
+
+<k>let</k> <d s=53>LIM_RESTRICT_RIEMANNIAN</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>top (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) Om ts g gl.
+        <a s=7>smooth_manifold_atlas</a> top atlas <a s=8>/\</a> open_in top Om <a s=8>/\</a>
+        <a s=10>rfs_limit_metric</a> (top,atlas) Om ts g gl
+        <a s=11>==&gt;</a> <a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> atlas Om) (<a s=14>restrict_metric</a> atlas Om gl)`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=31>MATCH_MP_TAC</a> <a s=3>LIM_RESTRICT_RIEMANNIAN_SUB</a> <a s=17>THEN</a>
+  <a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`Om:A-&gt;bool`</t>; <t>`ts:<a s=6>real</a>`</t>; <t>`g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3`</t>] <a s=17>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[<a s=54>SUBSET_REFL</a>]);;
+
+<c>(* Scalar curvature of a metric that is Riemannian on W only.               *)</c>
+
+<k>let</k> <d s=55>LIM_SCALAR_RESTRICT_LOCAL</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> <v>atlas</v> (<v>W</v>:A-&gt;bool) (<v>g</v>:A-&gt;<a s=6>real</a>^N^N) <v>x</v>.
+        <a s=7>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=8>/\</a> open_in <v>top</v> <v>W</v> <a s=8>/\</a> <v>x</v> <a s=56>IN</a> <v>W</v> <a s=8>/\</a>
+        <a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>)
+        <a s=11>==&gt;</a> <a s=57>mfd_scalar</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>) <v>x</v> =
+            <a s=57>mfd_scalar</a> <v>atlas</v> <v>g</v> <v>x</v>`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=58>SPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>;
+                <t>`W:A-&gt;bool`</t>; <t>`g:A-&gt;<a s=6>real</a>^N^N`</t>; <t>`x:A`</t>] <a s=59>MFDR_RESTRICT_REP</a>) <a s=17>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=27>X_CHOOSE_THEN</a> <t>`U:A-&gt;bool`</t> (<a s=27>X_CHOOSE_THEN</a> <t>`phi:A-&gt;<a s=6>real</a>^N`</t>
+    <a s=60>STRIP_ASSUME_TAC</a>)) <a s=17>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=61>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>;
+                 <t>`x:A`</t>] <a s=62>CHART_AT</a>) <a s=17>THEN</a>
+  <a s=63>ANTS_TAC</a> <a s=36>THENL</a> [<a s=64>ASM_MESON_TAC</a>[<a s=65>OPEN_IN_SUBSET</a>; <a s=66>SUBSET</a>]; <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=67>mfd_scalar</a>] <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[<a s=23>SND</a>] <a s=17>THEN</a>
+  <a s=68>SPEC_TAC</a>(<t>`<a s=69>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool) (x:A)`</t>,
+           <t>`c:(A-&gt;bool)#(A-&gt;<a s=6>real</a>^N)`</t>) <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=20>FORALL_PAIR_THM</a>; <a s=22>FST</a>; <a s=23>SND</a>] <a s=17>THEN</a>
+  <a s=24>MAP_EVERY</a> <a s=25>X_GEN_TAC</a> [<t>`V:A-&gt;bool`</t>; <t>`psi:A-&gt;<a s=6>real</a>^N`</t>] <a s=17>THEN</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a> <t>`<a s=7>smooth_manifold_atlas</a> (<a s=71>subtopology</a> top W)
+                  (<a s=13>restrict_atlas</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool) W) <a s=8>/\</a>
+                (U <a s=39>INTER</a> W,(phi:A-&gt;<a s=6>real</a>^N)) <a s=56>IN</a> <a s=13>restrict_atlas</a> atlas W <a s=8>/\</a>
+                (V <a s=39>INTER</a> W,(psi:A-&gt;<a s=6>real</a>^N)) <a s=56>IN</a> <a s=13>restrict_atlas</a> atlas W`</t>
+  <a s=60>STRIP_ASSUME_TAC</a> <a s=36>THENL</a>
+   [<a s=15>REPEAT</a> <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+     [<a s=31>MATCH_MP_TAC</a> <a s=72>SMOOTH_MANIFOLD_ATLAS_RESTRICT</a> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=18>REWRITE_TAC</a>[<a s=21>IN_RESTRICT_ATLAS</a>] <a s=17>THEN</a> <a s=33>EXISTS_TAC</a> <t>`U:A-&gt;bool`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=18>REWRITE_TAC</a>[<a s=21>IN_RESTRICT_ATLAS</a>] <a s=17>THEN</a> <a s=33>EXISTS_TAC</a> <t>`V:A-&gt;bool`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=73>TRANS_TAC</a> <a s=74>EQ_TRANS</a>
+   <t>`<a s=75>lscalar</a> (<a s=34>metric_local</a> (<a s=13>restrict_atlas</a> atlas W) (V <a s=39>INTER</a> W,psi)
+                (<a s=14>restrict_metric</a> atlas W (g:A-&gt;<a s=6>real</a>^N^N)))
+            ((psi:A-&gt;<a s=6>real</a>^N) x)`</t> <a s=17>THEN</a>
+  <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=76>LSCALAR_CHART_TRANS</a> <a s=17>THEN</a> <a s=33>EXISTS_TAC</a> <t>`<a s=71>subtopology</a> top (W:A-&gt;bool)`</t> <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[<a s=77>IN_INTER</a>];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=31>MATCH_MP_TAC</a> <a s=78>LSCALAR_LOCAL</a> <a s=17>THEN</a>
+  <a s=33>EXISTS_TAC</a> <t>`<a s=38>IMAGE</a> (psi:A-&gt;<a s=6>real</a>^N) (V <a s=39>INTER</a> W)`</t> <a s=17>THEN</a> <a s=15>REPEAT</a> <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=48>MFDR_RESTRICT_IMAGE_OPEN</a> <a s=17>THEN</a>
+    <a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>] <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=31>MATCH_MP_TAC</a> <a s=79>FUN_IN_IMAGE</a> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[<a s=77>IN_INTER</a>];
+    <a s=18>REWRITE_TAC</a>[<a s=51>FORALL_IN_IMAGE</a>] <a s=17>THEN</a> <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+    <a s=31>MATCH_MP_TAC</a> <a s=52>METRIC_LOCAL_RESTRICT</a> <a s=17>THEN</a>
+    <a s=33>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* Sectional curvatures of a metric that is Riemannian on W only.           *)</c>
+
+<k>let</k> <d s=80>LIM_SECTIONAL_RESTRICT_LOCAL</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> <v>atlas</v> (<v>W</v>:A-&gt;bool) (<v>g</v>:A-&gt;<a s=6>real</a>^N^N) <v>x</v> <v>u</v> <v>v</v>.
+        <a s=7>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=8>/\</a> open_in <v>top</v> <v>W</v> <a s=8>/\</a> <v>x</v> <a s=56>IN</a> <v>W</v> <a s=8>/\</a>
+        <a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>)
+        <a s=11>==&gt;</a> <a s=81>mfd_sectional</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>) <v>x</v> <v>u</v> <v>v</v> =
+            <a s=81>mfd_sectional</a> <v>atlas</v> <v>g</v> <v>x</v>
+              (<a s=82>chart_jac</a> (<a s=69>chart_at</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) <v>x</v>) (<a s=69>chart_at</a> <v>atlas</v> <v>x</v>) <v>x</v> <v>u</v>)
+              (<a s=82>chart_jac</a> (<a s=69>chart_at</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) <v>x</v>) (<a s=69>chart_at</a> <v>atlas</v> <v>x</v>) <v>x</v> <v>v</v>)`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=58>SPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>;
+                <t>`W:A-&gt;bool`</t>; <t>`g:A-&gt;<a s=6>real</a>^N^N`</t>; <t>`x:A`</t>] <a s=59>MFDR_RESTRICT_REP</a>) <a s=17>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=27>X_CHOOSE_THEN</a> <t>`U:A-&gt;bool`</t> (<a s=27>X_CHOOSE_THEN</a> <t>`phi:A-&gt;<a s=6>real</a>^N`</t>
+    <a s=60>STRIP_ASSUME_TAC</a>)) <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=83>mfd_sectional</a>] <a s=17>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=61>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>;
+                 <t>`x:A`</t>] <a s=62>CHART_AT</a>) <a s=17>THEN</a>
+  <a s=63>ANTS_TAC</a> <a s=36>THENL</a> [<a s=64>ASM_MESON_TAC</a>[<a s=65>OPEN_IN_SUBSET</a>; <a s=66>SUBSET</a>]; <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=68>SPEC_TAC</a>(<t>`<a s=69>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool) (x:A)`</t>,
+           <t>`c:(A-&gt;bool)#(A-&gt;<a s=6>real</a>^N)`</t>) <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=20>FORALL_PAIR_THM</a>; <a s=22>FST</a>] <a s=17>THEN</a>
+  <a s=24>MAP_EVERY</a> <a s=25>X_GEN_TAC</a> [<t>`V:A-&gt;bool`</t>; <t>`psi:A-&gt;<a s=6>real</a>^N`</t>] <a s=17>THEN</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[<a s=23>SND</a>] <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a> <t>`<a s=7>smooth_manifold_atlas</a> (<a s=71>subtopology</a> top W)
+                  (<a s=13>restrict_atlas</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool) W) <a s=8>/\</a>
+                (U <a s=39>INTER</a> W,(phi:A-&gt;<a s=6>real</a>^N)) <a s=56>IN</a> <a s=13>restrict_atlas</a> atlas W <a s=8>/\</a>
+                (V <a s=39>INTER</a> W,(psi:A-&gt;<a s=6>real</a>^N)) <a s=56>IN</a> <a s=13>restrict_atlas</a> atlas W`</t>
+  <a s=60>STRIP_ASSUME_TAC</a> <a s=36>THENL</a>
+   [<a s=15>REPEAT</a> <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+     [<a s=31>MATCH_MP_TAC</a> <a s=72>SMOOTH_MANIFOLD_ATLAS_RESTRICT</a> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=18>REWRITE_TAC</a>[<a s=21>IN_RESTRICT_ATLAS</a>] <a s=17>THEN</a> <a s=33>EXISTS_TAC</a> <t>`U:A-&gt;bool`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=18>REWRITE_TAC</a>[<a s=21>IN_RESTRICT_ATLAS</a>] <a s=17>THEN</a> <a s=33>EXISTS_TAC</a> <t>`V:A-&gt;bool`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a>
+   <t>`<a s=82>chart_jac</a> (U <a s=39>INTER</a> W,phi) (V,psi) (x:A) =
+    <a s=82>chart_jac</a> (U <a s=39>INTER</a> W,(phi:A-&gt;<a s=6>real</a>^N)) (V <a s=39>INTER</a> W,psi) x`</t>
+  <a s=30>SUBST1_TAC</a> <a s=36>THENL</a> [<a s=18>REWRITE_TAC</a>[<a s=84>MFDR_CHART_JAC_RESTRICT_R</a>]; <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=73>TRANS_TAC</a> <a s=74>EQ_TRANS</a>
+   <t>`<a s=85>lsectional</a> (<a s=34>metric_local</a> (<a s=13>restrict_atlas</a> atlas W) (V <a s=39>INTER</a> W,psi)
+                  (<a s=14>restrict_metric</a> atlas W (g:A-&gt;<a s=6>real</a>^N^N)))
+               ((psi:A-&gt;<a s=6>real</a>^N) x)
+               (<a s=82>chart_jac</a> (U <a s=39>INTER</a> W,(phi:A-&gt;<a s=6>real</a>^N)) (V <a s=39>INTER</a> W,psi) x u)
+               (<a s=82>chart_jac</a> (U <a s=39>INTER</a> W,phi) (V <a s=39>INTER</a> W,psi) x v)`</t> <a s=17>THEN</a>
+  <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=86>LSECTIONAL_CHART_TRANS</a> <a s=17>THEN</a> <a s=33>EXISTS_TAC</a> <t>`<a s=71>subtopology</a> top (W:A-&gt;bool)`</t> <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[<a s=77>IN_INTER</a>];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=31>MATCH_MP_TAC</a> <a s=87>MFDR_LSECTIONAL_LOCAL</a> <a s=17>THEN</a>
+  <a s=33>EXISTS_TAC</a> <t>`<a s=38>IMAGE</a> (psi:A-&gt;<a s=6>real</a>^N) (V <a s=39>INTER</a> W)`</t> <a s=17>THEN</a> <a s=15>REPEAT</a> <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=48>MFDR_RESTRICT_IMAGE_OPEN</a> <a s=17>THEN</a>
+    <a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>] <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=31>MATCH_MP_TAC</a> <a s=79>FUN_IN_IMAGE</a> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[<a s=77>IN_INTER</a>];
+    <a s=18>REWRITE_TAC</a>[<a s=51>FORALL_IN_IMAGE</a>] <a s=17>THEN</a> <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+    <a s=31>MATCH_MP_TAC</a> <a s=52>METRIC_LOCAL_RESTRICT</a> <a s=17>THEN</a>
+    <a s=33>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* The set of sectional curvatures at x is the same in both atlases.        *)</c>
+
+<k>let</k> <d s=88>LIM_SECTIONAL_SET_RESTRICT_LOCAL</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> <v>atlas</v> (<v>W</v>:A-&gt;bool) (<v>g</v>:A-&gt;<a s=6>real</a>^N^N) <v>x</v>.
+        <a s=7>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=8>/\</a> open_in <v>top</v> <v>W</v> <a s=8>/\</a> <v>x</v> <a s=56>IN</a> <v>W</v> <a s=8>/\</a>
+        <a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>)
+        <a s=11>==&gt;</a> {<a s=81>mfd_sectional</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>) <v>x</v> u v |
+             u,v | <a s=89>~</a><a s=90>collinear</a> {<a s=91>vec</a> 0,u,v}} =
+            {<a s=81>mfd_sectional</a> <v>atlas</v> <v>g</v> <v>x</v> u v | u,v | <a s=89>~</a><a s=90>collinear</a> {<a s=91>vec</a> 0,u,v}}`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=58>SPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool`</t>;
+                <t>`W:A-&gt;bool`</t>; <t>`x:A`</t>] <a s=92>MFDR_RESTRICT_JAC_ISO</a>) <a s=17>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+  <a s=93>ABBREV_TAC</a> <t>`J = <a s=82>chart_jac</a> (<a s=69>chart_at</a> (<a s=13>restrict_atlas</a> atlas W) x)
+                            (<a s=69>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^N))-&gt;bool) x)
+                            (x:A)`</t> <a s=17>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=27>X_CHOOSE_THEN</a> <t>`K:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N`</t> <a s=60>STRIP_ASSUME_TAC</a>) <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>u</v> <v>v</v>. <a s=90>collinear</a> {<a s=91>vec</a> 0,(J:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) <v>u</v>,J <v>v</v>} &lt;=&gt; <a s=90>collinear</a> {<a s=91>vec</a> 0,<v>u</v>,<v>v</v>}`</t>
+  <a s=29>ASSUME_TAC</a> <a s=36>THENL</a>
+   [<a s=15>REPEAT</a> <a s=94>GEN_TAC</a> <a s=17>THEN</a>
+    <a s=70>SUBGOAL_THEN</a> <t>`{<a s=91>vec</a> 0,(J:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) u,J v} = <a s=38>IMAGE</a> J {<a s=91>vec</a> 0,u,v}`</t>
+     <a s=30>SUBST1_TAC</a> <a s=36>THENL</a>
+     [<a s=42>MP_TAC</a>(<a s=95>MATCH_MP</a> <a s=96>LINEAR_0</a> (<a s=97>ASSUME</a> <t>`<a s=98>linear</a> (J:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N)`</t>)) <a s=17>THEN</a>
+      <a s=99>SIMP_TAC</a>[<a s=100>IMAGE_CLAUSES</a>];
+      <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+    <a s=31>MATCH_MP_TAC</a> <a s=101>COLLINEAR_LINEAR_IMAGE_EQ</a> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+    <a s=64>ASM_MESON_TAC</a>[];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>u</v> <v>v</v>. <a s=90>collinear</a> {<a s=91>vec</a> 0,(K:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) <v>u</v>,K <v>v</v>} &lt;=&gt; <a s=90>collinear</a> {<a s=91>vec</a> 0,<v>u</v>,<v>v</v>}`</t>
+  <a s=29>ASSUME_TAC</a> <a s=36>THENL</a>
+   [<a s=15>REPEAT</a> <a s=94>GEN_TAC</a> <a s=17>THEN</a>
+    <a s=70>SUBGOAL_THEN</a> <t>`{<a s=91>vec</a> 0,(K:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) u,K v} = <a s=38>IMAGE</a> K {<a s=91>vec</a> 0,u,v}`</t>
+     <a s=30>SUBST1_TAC</a> <a s=36>THENL</a>
+     [<a s=42>MP_TAC</a>(<a s=95>MATCH_MP</a> <a s=96>LINEAR_0</a> (<a s=97>ASSUME</a> <t>`<a s=98>linear</a> (K:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N)`</t>)) <a s=17>THEN</a>
+      <a s=99>SIMP_TAC</a>[<a s=100>IMAGE_CLAUSES</a>];
+      <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+    <a s=31>MATCH_MP_TAC</a> <a s=101>COLLINEAR_LINEAR_IMAGE_EQ</a> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+    <a s=64>ASM_MESON_TAC</a>[];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>u</v> <v>v</v>. <a s=81>mfd_sectional</a> (<a s=13>restrict_atlas</a> atlas W) (<a s=14>restrict_metric</a> atlas W g) x <v>u</v> <v>v</v> =
+          <a s=81>mfd_sectional</a> atlas (g:A-&gt;<a s=6>real</a>^N^N) x ((J:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) <v>u</v>) (J <v>v</v>)`</t>
+  <a s=29>ASSUME_TAC</a> <a s=36>THENL</a>
+   [<a s=15>REPEAT</a> <a s=94>GEN_TAC</a> <a s=17>THEN</a> <a s=102>EXPAND_TAC</a> <g>"J"</g> <a s=17>THEN</a>
+    <a s=31>MATCH_MP_TAC</a> <a s=80>LIM_SECTIONAL_RESTRICT_LOCAL</a> <a s=17>THEN</a>
+    <a s=33>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=103>EXTENSION</a>; <a s=104>IN_ELIM_THM</a>] <a s=17>THEN</a> <a s=25>X_GEN_TAC</a> <t>`r:<a s=6>real</a>`</t> <a s=17>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a> <a s=105>EQ_TAC</a> <a s=17>THEN</a> <a s=16>STRIP_TAC</a> <a s=36>THENL</a>
+   [<a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`(J:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) u`</t>; <t>`(J:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) v`</t>] <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`(K:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) u`</t>; <t>`(K:<a s=6>real</a>^N-&gt;<a s=6>real</a>^N) v`</t>] <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[]]);;
+
+<k>let</k> <d s=106>LIM_SEC_MIN_RESTRICT_LOCAL</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> <v>atlas</v> (<v>W</v>:A-&gt;bool) (<v>g</v>:A-&gt;<a s=6>real</a>^N^N) <v>x</v>.
+        <a s=7>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=8>/\</a> open_in <v>top</v> <v>W</v> <a s=8>/\</a> <v>x</v> <a s=56>IN</a> <v>W</v> <a s=8>/\</a>
+        <a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>)
+        <a s=11>==&gt;</a> <a s=107>mfd_sec_min</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>W</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>W</v> <v>g</v>) <v>x</v> =
+            <a s=107>mfd_sec_min</a> <v>atlas</v> <v>g</v> <v>x</v>`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=108>mfd_sec_min</a>] <a s=17>THEN</a>
+  <a s=109>AP_TERM_TAC</a> <a s=17>THEN</a> <a s=31>MATCH_MP_TAC</a> <a s=88>LIM_SECTIONAL_SET_RESTRICT_LOCAL</a> <a s=17>THEN</a>
+  <a s=33>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* For a limit metric gl on Om: scalar curvature and least sectional         *)</c>
+<c>(* curvature of the restricted limit metric equal those of gl on Om.         *)</c>
+
+<k>let</k> <d s=110>LIM_RESTRICT_CURV</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(<v>top</v>:A topology) <v>atlas</v> <v>Om</v> <v>ts</v> (<v>g</v>:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) <v>gl</v> <v>y</v>.
+     <a s=7>smooth_manifold_atlas</a> <v>top</v> <v>atlas</v> <a s=8>/\</a> open_in <v>top</v> <v>Om</v> <a s=8>/\</a>
+     <a s=10>rfs_limit_metric</a> (<v>top</v>,<v>atlas</v>) <v>Om</v> <v>ts</v> <v>g</v> <v>gl</v> <a s=8>/\</a> <v>y</v> <a s=56>IN</a> <v>Om</v>
+     <a s=11>==&gt;</a> <a s=57>mfd_scalar</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>Om</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>Om</v> <v>gl</v>) <v>y</v> =
+         <a s=57>mfd_scalar</a> <v>atlas</v> <v>gl</v> <v>y</v> <a s=8>/\</a>
+         <a s=107>mfd_sec_min</a> (<a s=13>restrict_atlas</a> <v>atlas</v> <v>Om</v>) (<a s=14>restrict_metric</a> <v>atlas</v> <v>Om</v> <v>gl</v>) <v>y</v> =
+         <a s=107>mfd_sec_min</a> <v>atlas</v> <v>gl</v> <v>y</v>`</t>,
+  <a s=15>REPEAT</a> <a s=94>GEN_TAC</a> <a s=17>THEN</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=70>SUBGOAL_THEN</a> <t>`<a s=12>riemannian_metric</a> (<a s=13>restrict_atlas</a> atlas Om)
+                  (<a s=14>restrict_metric</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) Om gl)`</t>
+  <a s=29>ASSUME_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=53>LIM_RESTRICT_RIEMANNIAN</a> <a s=17>THEN</a>
+    <a s=24>MAP_EVERY</a> <a s=33>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`ts:<a s=6>real</a>`</t>; <t>`g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3`</t>] <a s=17>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=47>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=35>CONJ_TAC</a> <a s=36>THENL</a>
+   [<a s=31>MATCH_MP_TAC</a> <a s=55>LIM_SCALAR_RESTRICT_LOCAL</a>; <a s=31>MATCH_MP_TAC</a> <a s=106>LIM_SEC_MIN_RESTRICT_LOCAL</a>] <a s=17>THEN</a>
+  <a s=33>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=17>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[186,""],[1200,"../../hol-light/tactics.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1103,"poincare_statement.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1004,"pc_rfs_history.ml.html"],[219,"pc_mfd_riem.ml.html"],[216,"pc_mfd_maps.ml.html"],[218,"pc_mfd_restrict.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1186,"../../hol-light/pair.ml.html"],[189,"pc_lrg.ml.html"],[1176,"../../hol-light/lib.ml.html"],[200,"pc_mfd_base.ml.html"],[1181,"../../hol-light/meson.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1202,"../../hol-light/theorems.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1157,"../../hol-light/drule.ml.html"],[1160,"../../hol-light/fusion.ml.html"],[1131,"../../hol-light/Multivariate/determinants.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,36,0],[4,907,115],[5,244,70],[6,1556,379],[7,79,13],[5,98,68],[8,117,692],[9,98,56],[5,159,69],[10,38,21],[11,89,50],[12,28,33],[4,183,16],[4,688,89],[4,134,8],[13,666,55],[10,37,2],[14,350,33],[11,644,39],[14,87,18],[14,91,19],[4,192,19],[4,472,62],[4,639,79],[4,642,80],[4,620,75],[4,249,32],[4,404,53],[4,582,73],[12,182,9],[4,474,64],[10,30,20],[4,538,67],[4,134,9],[15,546,35],[8,145,698],[8,97,688],[4,458,60],[9,97,19],[4,446,58],[16,28,7],[5,249,31],[5,124,13],[13,675,59],[4,177,14],[12,64,3],[4,319,43],[8,334,54],[8,253,45],[12,144,8],[3,63,1],[8,402,64],[3,74,2],[8,39,680],[10,142,22],[5,263,32],[12,275,13],[4,671,85],[5,294,36],[17,70,5],[4,762,100],[18,979,70],[19,102,12],[8,116,15],[10,141,6],[4,466,61],[17,23,20],[4,705,92],[19,428,2671],[11,685,41],[4,603,74],[20,33,4],[15,68,120],[10,146,7],[8,190,33],[15,1517,77],[8,1057,197],[3,124,3],[10,322,25],[17,144,22],[10,321,14],[12,91,5],[15,74,121],[10,293,13],[12,260,12],[3,183,4],[5,429,74],[21,9472,1285],[21,87,1241],[12,402,17],[13,748,79],[4,518,65],[22,501,17],[21,2213,311],[23,541,57],[21,2151,1248],[13,732,73],[8,969,180],[24,5066,338],[13,766,80],[8,45,1],[8,63,4],[4,451,59],[3,237,5],[10,328,26],[10,327,15],[4,392,50],[3,250,6]];window.HOLDOC_SETS=[];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

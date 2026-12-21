@@ -1,0 +1,1 @@
+HOLDOC.defs(347,[["value","MOI_S32_LEVEL_2","","src/pc_moi_s3032_stmt3.ml:24"],["value","MOI_S32_ITERATE_2","","src/pc_moi_s3032_stmt3.ml:39"],["theorem","MOI_S3S3_LEVEL_BRIDGE","|- mk_imp","src/pc_moi_s3032_stmt3.ml:43"]]);

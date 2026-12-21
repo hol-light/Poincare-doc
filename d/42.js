@@ -1,0 +1,1 @@
+HOLDOC.defs(42,[["theorem","MFD_SCALAR_CONTINUOUS","|- !top atlas (g:A->real^N^N).\n        smooth_manifold_atlas top atlas /\\ riemannian_metric atlas g\n        ==> continuous_map (top,euclideanreal) (mfd_scalar atlas g)","src/pc_apx_scal.ml:21"]]);

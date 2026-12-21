@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_p3e_curvpersist.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_p3e_curvpersist.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_p3e_curvpersist.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (10)</summary><ul class="outline"><li class="k-theorem"><a href="#L32" title="P3E_RFA_LAP_SCALAR">P3E_RFA_LAP_SCALAR</a></li>
+<li class="k-theorem"><a href="#L56" title="P3E_SCALAR_EVOL">P3E_SCALAR_EVOL</a></li>
+<li class="k-theorem"><a href="#L73" title="P3E_FLOW_PERSIST">P3E_FLOW_PERSIST</a></li>
+<li class="k-theorem"><a href="#L143" title="P3E_LAST_SLAB_VIEW">P3E_LAST_SLAB_VIEW</a></li>
+<li class="k-theorem"><a href="#L160" title="P3E_LAST_SLAB_FLOW">P3E_LAST_SLAB_FLOW</a></li>
+<li class="k-theorem"><a href="#L196" title="P3E_CANON_ASSUMPTION_AT">P3E_CANON_ASSUMPTION_AT</a></li>
+<li class="k-theorem"><a href="#L205" title="P3E_HIST_CANON_BOUND">P3E_HIST_CANON_BOUND</a></li>
+<li class="k-theorem"><a href="#L257" title="P3E_DISAPPEAR_T1">P3E_DISAPPEAR_T1</a></li>
+<li class="k-theorem"><a href="#L472" title="P3E_REMOVED_LARGE">P3E_REMOVED_LARGE</a></li>
+<li class="k-theorem"><a href="#L542" title="P3E_DISAPPEAR_OMEGA">P3E_DISAPPEAR_OMEGA</a></li></ul></details>
+<details open><summary>Loads (7)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_p3e_limscal.ml.html">src/pc_p3e_limscal.ml</a></li><li><a href="pc_p2c_cderiv.ml.html">src/pc_p2c_cderiv.ml</a></li><li><a href="pc_rfa_scalar.ml.html">src/pc_rfa_scalar.ml</a></li><li><a href="pc_apx_scal.ml.html">src/pc_apx_scal.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_p3e_surgevent.ml.html">src/pc_p3e_surgevent.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="570"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Unit pc_p3e_curvpersist: step S9 of the proof of MT Lemma 15.11: the      *)</c>
+<c>(* uniform time t1 of the disappearing region in rfs_surgery_ok.  Points     *)</c>
+<c>(* removed at a surgery either leave Omega (R -&gt; infinity) or lie outside    *)</c>
+<c>(* Omega_rho (R -&gt; R(gl) &gt; rho^-2); at canonical neighbourhoods              *)</c>
+<c>(* |dR/dt| &lt;= max C 2 R^2 (P2C_CANON_DERIV), so high curvature persists up   *)</c>
+<c>(* to the surgery time, and compactness gives one t1.  Uses P3E_LIMIT_SCALAR *)</c>
+<c>(* (pc_p3e_limscal), P2C_ODE_BACKWARD (pc_p2c_l112), P2C_CANON_DERIV         *)</c>
+<c>(* (pc_p2c_cderiv), RFA_MFD_SCALAR_EVOLUTION and RFA_MFD_SCALAR_CHART        *)</c>
+<c>(* (pc_rfa_scalar), APX_RFS_SLAB (pc_apx_event), MFD_SCALAR_CONTINUOUS       *)</c>
+<c>(* (pc_apx_scal).                                                            *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_p3e_limscal.ml.html"><g>"src/pc_p3e_limscal.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_p2c_cderiv.ml.html"><g>"src/pc_p2c_cderiv.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_rfa_scalar.ml.html"><g>"src/pc_rfa_scalar.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_apx_scal.ml.html"><g>"src/pc_apx_scal.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Persistence of high scalar curvature forward in time along a Ricci flow,  *)</c>
+<c>(* S9(c).  The time derivative of R(x,.) is Lap R + 2|Ric|^2 in the form of  *)</c>
+<c>(* rfs_scalar_lap and rfs_ric_norm2 (RFA_MFD_SCALAR_EVOLUTION                *)</c>
+<c>(* with the chart bridge of its proof).  If R(x,a) &gt; 2L and |Lap R +        *)</c>
+<c>(* 2|Ric|^2| &lt;= Cd R^2 wherever R &gt;= L on [a,s], with 2 Cd (s - a) L &lt;= 1,   *)</c>
+<c>(* then R(x,s) &gt; L: else the backward comparison P2C_ODE_BACKWARD from      *)</c>
+<c>(* (x,s) gives R(x,a) &lt;= 2L.                                                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=3>P3E_RFA_LAP_SCALAR</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(top:A topology) (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) g x.
+     <a s=7>smooth_manifold_atlas</a> top atlas <a s=8>/\</a> <a s=9>riemannian_metric</a> atlas g <a s=8>/\</a> x <a s=10>IN</a> <a s=11>topspace</a> top
+     <a s=12>==&gt;</a> <a s=13>rfa_lap</a> atlas g (<a s=14>mfd_scalar</a> atlas g) x = <a s=15>rfs_scalar_lap</a> atlas g x`</t>,
+  <a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool`</t>; <t>`x:A`</t>]
+         <a s=21>CHART_AT</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool`</t>;
+                 <t>`<a s=23>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) (x:A)`</t>] <a s=24>MFDM_CHART</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=26>rfa_lap</a>; <a s=27>rfs_scalar_lap</a>] <a s=18>THEN</a>
+  <a s=28>MATCH_MP_TAC</a> <a s=29>RFA_LLAP_LOCAL</a> <a s=18>THEN</a>
+  <a s=30>EXISTS_TAC</a> <t>`<a s=31>IMAGE</a> (<a s=32>SND</a>(<a s=23>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) (x:A)))
+                    (<a s=33>FST</a>(<a s=23>chart_at</a> atlas x))`</t> <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=28>MATCH_MP_TAC</a> <a s=36>FUN_IN_IMAGE</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[]; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=38>X_GEN_TAC</a> <t>`z:<a s=6>real</a>^3`</t> <a s=18>THEN</a> <a s=39>DISCH_TAC</a> <a s=18>THEN</a> <a s=40>BETA_TAC</a> <a s=18>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=41>mfd_scalar</a>] <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool`</t>;
+                 <t>`g:A-&gt;<a s=6>real</a>^3^3`</t>; <t>`<a s=23>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) (x:A)`</t>;
+                 <t>`<a s=42>chart_inv</a> (<a s=23>chart_at</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) (x:A)) z`</t>]
+         <a s=43>RFA_MFD_SCALAR_CHART</a>) <a s=18>THEN</a>
+  <a s=44>ASM_SIMP_TAC</a>[]);;
+
+<k>let</k> <d s=45>P3E_SCALAR_EVOL</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(top:A topology) (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) a b g t x.
+     <a s=46>ricci_flow_on</a> (top,atlas) a b g <a s=8>/\</a> a <m c=0>&lt;</m> t <a s=8>/\</a> t <m c=0>&lt;</m> b <a s=8>/\</a> x <a s=10>IN</a> <a s=11>topspace</a> top
+     <a s=12>==&gt;</a> ((\<v>s</v>. <a s=14>mfd_scalar</a> atlas (g <v>s</v>) x) <a s=50>has_real_derivative</a>
+          (<a s=15>rfs_scalar_lap</a> atlas (g t) x <m c=1>+</m> <m c=2>&amp;</m>2 <m c=3>*</m> <a s=59>rfs_ric_norm2</a> atlas (g t) x)) (<a s=60>atreal</a> t)`</t>,
+  <a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=7>smooth_manifold_atlas</a> (top:A topology) atlas <a s=8>/\</a>
+                <a s=9>riemannian_metric</a> atlas ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) t)`</t>
+  <a s=62>STRIP_ASSUME_TAC</a> <a s=35>THENL</a> [<a s=63>ASM_SMT_TAC</a>[<a s=64>ricci_flow_on</a>]; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`top:A topology`</t>; <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool`</t>;
+                 <t>`(g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) t`</t>; <t>`x:A`</t>] <a s=3>P3E_RFA_LAP_SCALAR</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=65>DISCH_THEN</a>(<a s=66>SUBST1_TAC</a> <a s=67>o</a> <a s=68>SYM</a>) <a s=18>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=69>rfs_ric_norm2</a>; <a s=70>P2C_LRIC2_ETA</a>] <a s=18>THEN</a>
+  <a s=28>MATCH_MP_TAC</a> <a s=71>RFA_MFD_SCALAR_EVOLUTION</a> <a s=18>THEN</a>
+  <a s=72>MAP_EVERY</a> <a s=30>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`a:<a s=6>real</a>`</t>; <t>`b:<a s=6>real</a>`</t>] <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[]);;
+
+<k>let</k> <d s=73>P3E_FLOW_PERSIST</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(top:A topology) (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) a0 b0 g x Cd L a s.
+     <a s=46>ricci_flow_on</a> (top,atlas) a0 b0 g <a s=8>/\</a> x <a s=10>IN</a> <a s=11>topspace</a> top <a s=8>/\</a>
+     a0 <m c=0>&lt;</m> a <a s=8>/\</a> a <m c=4>&lt;=</m> s <a s=8>/\</a> s <m c=0>&lt;</m> b0 <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> Cd <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> L <a s=8>/\</a>
+     (<a s=5>!</a><v>t</v>. a <m c=4>&lt;=</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=4>&lt;=</m> s <a s=8>/\</a> L <m c=4>&lt;=</m> <a s=14>mfd_scalar</a> atlas (g <v>t</v>) x
+          <a s=12>==&gt;</a> <m c=5>abs</m>(<a s=15>rfs_scalar_lap</a> atlas (g <v>t</v>) x <m c=1>+</m> <m c=2>&amp;</m>2 <m c=3>*</m> <a s=59>rfs_ric_norm2</a> atlas (g <v>t</v>) x) <m c=4>&lt;=</m>
+              Cd <m c=3>*</m> <a s=14>mfd_scalar</a> atlas (g <v>t</v>) x <m c=6>pow</m> 2) <a s=8>/\</a>
+     <m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> (s <m c=7>-</m> a) <m c=3>*</m> L <m c=4>&lt;=</m> <m c=2>&amp;</m>1 <a s=8>/\</a> <m c=2>&amp;</m>2 <m c=3>*</m> L <m c=0>&lt;</m> <a s=14>mfd_scalar</a> atlas (g a) x
+     <a s=12>==&gt;</a> L <m c=0>&lt;</m> <a s=14>mfd_scalar</a> atlas (g s) x`</t>,
+  <a s=16>REPEAT</a> <a s=86>GEN_TAC</a> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>u</v>. a <m c=4>&lt;=</m> <v>u</v> <a s=8>/\</a> <v>u</v> <m c=4>&lt;=</m> s
+        <a s=12>==&gt;</a> ((\<v>u</v>. <a s=14>mfd_scalar</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool)
+                             ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) <v>u</v>) x) <a s=50>has_real_derivative</a>
+             (<a s=15>rfs_scalar_lap</a> atlas (g <v>u</v>) x <m c=1>+</m> <m c=2>&amp;</m>2 <m c=3>*</m> <a s=59>rfs_ric_norm2</a> atlas (g <v>u</v>) x)) (<a s=60>atreal</a> <v>u</v>)`</t>
+  (<a s=87>LABEL_TAC</a> <g>"DER"</g>) <a s=35>THENL</a>
+   [<a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=28>MATCH_MP_TAC</a> <a s=45>P3E_SCALAR_EVOL</a> <a s=18>THEN</a>
+    <a s=72>MAP_EVERY</a> <a s=30>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`a0:<a s=6>real</a>`</t>; <t>`b0:<a s=6>real</a>`</t>] <a s=18>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=89>ASM_CASES_TAC</a> <t>`a:<a s=6>real</a> = s`</t> <a s=35>THENL</a>
+   [<a s=90>FIRST_X_ASSUM</a> <a s=91>SUBST_ALL_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`Cd <m c=3>*</m> (s <m c=7>-</m> a) <m c=3>*</m> L <m c=0>&lt;</m> <m c=2>&amp;</m>1`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`(\<v>u</v>. <a s=14>mfd_scalar</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) <v>u</v>) x)
+    <a s=93>real_continuous_on</a> real_interval[a,s]`</t>
+  <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=25>REWRITE_TAC</a>[<a s=94>REAL_CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN</a>; <a s=95>IN_REAL_INTERVAL</a>] <a s=18>THEN</a>
+    <a s=38>X_GEN_TAC</a> <t>`u:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+    <a s=28>MATCH_MP_TAC</a> <a s=96>REAL_CONTINUOUS_ATREAL_WITHINREAL</a> <a s=18>THEN</a>
+    <a s=28>MATCH_MP_TAC</a> <a s=97>HAS_REAL_DERIVATIVE_IMP_CONTINUOUS_ATREAL</a> <a s=18>THEN</a>
+    <a s=30>EXISTS_TAC</a> <t>`<a s=15>rfs_scalar_lap</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool)
+                  ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) u) x <m c=1>+</m>
+                <m c=2>&amp;</m>2 <m c=3>*</m> <a s=59>rfs_ric_norm2</a> atlas (g u) x`</t> <a s=18>THEN</a>
+    <a s=98>USE_THEN</a> <g>"DER"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=14>mfd_scalar</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) s) x <m c=4>&lt;=</m> L
+    <a s=12>==&gt;</a> <a s=14>mfd_scalar</a> atlas (g a) x <m c=4>&lt;=</m> <m c=2>&amp;</m>2 <m c=3>*</m> L`</t>
+  <a s=19>MP_TAC</a> <a s=35>THENL</a>
+   [<a s=39>DISCH_TAC</a> <a s=18>THEN</a>
+    <a s=19>MP_TAC</a>(<a s=20>ISPECL</a>
+     [<t>`\<v>u</v>. <a s=14>mfd_scalar</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) <v>u</v>) x`</t>;
+      <t>`\<v>u</v>. <a s=15>rfs_scalar_lap</a> (atlas:((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool) ((g:<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3) <v>u</v>) x <m c=1>+</m>
+           <m c=2>&amp;</m>2 <m c=3>*</m> <a s=59>rfs_ric_norm2</a> atlas (g <v>u</v>) x`</t>;
+      <t>`s:<a s=6>real</a>`</t>; <t>`a:<a s=6>real</a>`</t>; <t>`Cd:<a s=6>real</a>`</t>; <t>`L:<a s=6>real</a>`</t>; <t>`L:<a s=6>real</a>`</t>] <a s=99>P2C_ODE_BACKWARD</a>) <a s=18>THEN</a>
+    <a s=40>BETA_TAC</a> <a s=18>THEN</a> <a s=100>ANTS_TAC</a> <a s=35>THENL</a>
+     [<a s=22>ASM_REWRITE_TAC</a>[<a s=101>REAL_LE_REFL</a>] <a s=18>THEN</a> <a s=34>CONJ_TAC</a> <a s=18>THEN</a>
+      <a s=25>REWRITE_TAC</a>[<a s=95>IN_REAL_INTERVAL</a>] <a s=18>THEN</a> <a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=35>THENL</a>
+       [<a s=98>USE_THEN</a> <g>"DER"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+        <a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>];
+      <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=28>MATCH_MP_TAC</a>(<m c=8>REAL_ARITH</m> <t>`y <m c=4>&lt;=</m> z <a s=12>==&gt;</a> x <m c=4>&lt;=</m> y <a s=12>==&gt;</a> x <m c=4>&lt;=</m> z`</t>) <a s=18>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> <m c=2>&amp;</m>1 <m c=7>-</m> Cd <m c=3>*</m> (s <m c=7>-</m> a) <m c=3>*</m> L`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+     [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=44>ASM_SIMP_TAC</a>[<a s=105>REAL_LE_LDIV_EQ</a>] <a s=18>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=4>&lt;=</m> L <m c=3>*</m> (<m c=2>&amp;</m>1 <m c=7>-</m> <m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> (s <m c=7>-</m> a) <m c=3>*</m> L)`</t> <a s=19>MP_TAC</a> <a s=35>THENL</a>
+     [<a s=28>MATCH_MP_TAC</a> <a s=106>REAL_LE_MUL</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>; <m c=9>REAL_ARITH_TAC</m>];
+    <a s=88>ASM_REAL_ARITH_TAC</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The last slab of a history (the view at t in [T_n, horizon)               *)</c>
+<c>(* is stage n), the canonical neighbourhood assumption at a point, and the  *)</c>
+<c>(* derivative bound at canonical points of the last slab, S9(b): a point     *)</c>
+<c>(* (x,t) with R(x,t) &gt;= rp(t)^-2 has a strong canonical neighbourhood,       *)</c>
+<c>(* hence a canonical neighbourhood in the slice, so |Lap R + 2|Ric|^2| &lt;=    *)</c>
+<c>(* max C 2 R^2 there (P2C_CANON_DERIV).                                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=109>P3E_LAST_SLAB_VIEW</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(<v>hs</v>:(A)rfs_history) <v>t</v>.
+     <a s=110>rfs_history_ok</a> <v>hs</v> <a s=8>/\</a> <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v>
+     <a s=12>==&gt;</a> <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <v>t</v> <a s=8>/\</a>
+         <a s=114>rfs_vtop</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>t</v> = <a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <a s=8>/\</a>
+         <a s=117>rfs_vatlas</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>t</v> = <a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <a s=8>/\</a>
+         <a s=119>rfs_vmetric</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>t</v> = <a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v> <a s=8>/\</a>
+         (<a s=5>!</a><v>x</v>. <a s=121>rfs_vscalar</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>t</v> <v>x</v> =
+              <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v>) <v>x</v>)`</t>,
+  <a s=16>REPEAT</a> <a s=86>GEN_TAC</a> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`hs:(A)rfs_history`</t>; <t>`<a s=112>hs_count</a>(hs:(A)rfs_history)`</t>; <t>`t:<a s=6>real</a>`</t>]
+    <a s=122>APX_RFS_SLAB</a>) <a s=18>THEN</a>
+  <a s=100>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=22>ASM_REWRITE_TAC</a>[<a s=123>LE_REFL</a>; <a s=124>GSYM</a> <a s=125>rfs_horizon</a>]; <a s=17>STRIP_TAC</a>] <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[<a s=126>rfs_view</a>; <a s=127>rfs_vtop</a>; <a s=128>rfs_vatlas</a>; <a s=129>rfs_vmetric</a>; <a s=130>rfs_vscalar</a>] <a s=18>THEN</a>
+  <a s=131>UNDISCH_TAC</a> <t>`<a s=132>rfs_live</a> (hs:(A)rfs_history) t`</t> <a s=18>THEN</a> <a s=133>SIMP_TAC</a>[<a s=134>rfs_live</a>]);;
+
+<k>let</k> <d s=135>P3E_LAST_SLAB_FLOW</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(<v>hs</v>:(A)rfs_history).
+     <a s=110>rfs_history_ok</a> <v>hs</v>
+     <a s=12>==&gt;</a> <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a>
+         <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <a s=8>/\</a>
+         <a s=136>hausdorff_space</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <a s=8>/\</a>
+         <a s=7>smooth_manifold_atlas</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <a s=8>/\</a>
+         <a s=137>compact_space</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <a s=8>/\</a>
+         <a s=46>ricci_flow_on</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>),<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                       (<a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=113>rfs_horizon</a> <v>hs</v>)
+                       (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <a s=8>/\</a>
+         (<a s=5>!</a><v>t</v>. <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v>
+              <a s=12>==&gt;</a> <a s=9>riemannian_metric</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                                    (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v>))`</t>,
+  <a s=86>GEN_TAC</a> <a s=18>THEN</a> <a s=39>DISCH_TAC</a> <a s=18>THEN</a>
+  <a s=138>FIRST_ASSUM</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`<a s=112>hs_count</a>(hs:(A)rfs_history)`</t> <a s=67>o</a> <a s=140>CONJUNCT1</a> <a s=67>o</a> <a s=141>CONJUNCT2</a> <a s=67>o</a>
+              <a s=141>CONJUNCT2</a> <a s=67>o</a> <a s=142>GEN_REWRITE_RULE</a> <a s=143>I</a> [<a s=144>rfs_history_ok</a>]) <a s=18>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=123>LE_REFL</a>; <a s=124>GSYM</a> <a s=125>rfs_horizon</a>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=131>UNDISCH_TAC</a> <t>`<a s=145>ricci_flow_from</a> (<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs),
+                                <a s=118>hs_atlas</a> hs (<a s=112>hs_count</a> hs))
+                               (<a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)) (<a s=113>rfs_horizon</a> hs)
+                               (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs))`</t> <a s=18>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=146>ricci_flow_from</a>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=131>UNDISCH_TAC</a> <t>`<a s=46>ricci_flow_on</a> (<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs),
+                              <a s=118>hs_atlas</a> hs (<a s=112>hs_count</a> hs))
+                             (<a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)) (<a s=113>rfs_horizon</a> hs)
+                             (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs))`</t> <a s=18>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=64>ricci_flow_on</a>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`hs:(A)rfs_history`</t>; <t>`<a s=111>hs_time</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>]
+      <a s=109>P3E_LAST_SLAB_VIEW</a>) <a s=18>THEN</a>
+    <a s=44>ASM_SIMP_TAC</a>[<a s=101>REAL_LE_REFL</a>];
+    <a s=38>X_GEN_TAC</a> <t>`t:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+    <a s=89>ASM_CASES_TAC</a> <t>`t = <a s=111>hs_time</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t> <a s=18>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>]);;
+
+<k>let</k> <d s=147>P3E_CANON_ASSUMPTION_AT</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(V:(<a s=6>real</a>-&gt;A topology)#(<a s=6>real</a>-&gt;((A-&gt;bool)#(A-&gt;<a s=6>real</a>^3))-&gt;bool)#(<a s=6>real</a>-&gt;A-&gt;<a s=6>real</a>^3^3))
+    C eps rp t x.
+     <a s=148>rfs_canonical_assumption</a> V C eps rp <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=4>&lt;=</m> t <a s=8>/\</a> x <a s=10>IN</a> <a s=11>topspace</a>(<a s=114>rfs_vtop</a> V t) <a s=8>/\</a>
+     <a s=149>inv</a>(rp t <m c=6>pow</m> 2) <m c=4>&lt;=</m> <a s=121>rfs_vscalar</a> V t x
+     <a s=12>==&gt;</a> <a s=150>?</a><v>U</v>. <a s=151>rfs_strong_canonical</a> V C eps x t <v>U</v>`</t>,
+  <a s=25>REWRITE_TAC</a>[<a s=152>FORALL_PAIR_THM</a>; <a s=153>rfs_canonical_assumption</a>; <a s=127>rfs_vtop</a>; <a s=130>rfs_vscalar</a>] <a s=18>THEN</a>
+  <a s=154>MESON_TAC</a>[]);;
+
+<k>let</k> <d s=155>P3E_HIST_CANON_BOUND</d> = <a s=4>prove</a>
+ (<t>`<a s=150>?</a><v>eps0</v>. <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>eps0</v> <a s=8>/\</a>
+     <a s=5>!</a>(<v>hs</v>:(A)rfs_history) <v>C</v> <v>eps</v> <v>rp</v> <v>t</v> <v>x</v>.
+       <m c=2>&amp;</m>1 <m c=0>&lt;</m> <v>C</v> <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>eps</v> <a s=8>/\</a> <v>eps</v> <m c=4>&lt;=</m> <v>eps0</v> <a s=8>/\</a> <a s=110>rfs_history_ok</a> <v>hs</v> <a s=8>/\</a>
+       <a s=148>rfs_canonical_assumption</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>C</v> <v>eps</v> <v>rp</v> <a s=8>/\</a>
+       <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a>
+       <v>x</v> <a s=10>IN</a> <a s=11>topspace</a>(<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <a s=8>/\</a>
+       <a s=149>inv</a>(<v>rp</v> <v>t</v> <m c=6>pow</m> 2) <m c=4>&lt;=</m>
+       <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v>) <v>x</v>
+       <a s=12>==&gt;</a> <m c=5>abs</m>(<a s=15>rfs_scalar_lap</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v>) <v>x</v> <m c=1>+</m>
+               <m c=2>&amp;</m>2 <m c=3>*</m> <a s=59>rfs_ric_norm2</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                                  (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v>) <v>x</v>)
+           <m c=4>&lt;=</m> max <v>C</v> (<m c=2>&amp;</m>2) <m c=3>*</m>
+              <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>t</v>) <v>x</v>
+              <m c=6>pow</m> 2`</t>,
+  <a s=19>MP_TAC</a>(<a s=156>ISPEC</a> <t>`(:A)`</t> <a s=157>P2C_CANON_DERIV</a>) <a s=18>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=158>P2C_CANON_DERIV_STATEMENT</a>] <a s=18>THEN</a>
+  <a s=65>DISCH_THEN</a>(<a s=159>X_CHOOSE_THEN</a> <t>`eps0:<a s=6>real</a>`</t> (<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a> (<a s=87>LABEL_TAC</a> <g>"CD"</g>))) <a s=18>THEN</a>
+  <a s=30>EXISTS_TAC</a> <t>`eps0:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=16>REPEAT</a> <a s=86>GEN_TAC</a> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=156>ISPEC</a> <t>`hs:(A)rfs_history`</t> <a s=135>P3E_LAST_SLAB_FLOW</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`hs:(A)rfs_history`</t>; <t>`t:<a s=6>real</a>`</t>] <a s=109>P3E_LAST_SLAB_VIEW</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`<a s=115>rfs_view</a> (hs:(A)rfs_history)`</t>; <t>`C:<a s=6>real</a>`</t>; <t>`eps:<a s=6>real</a>`</t>; <t>`rp:<a s=6>real</a>-&gt;<a s=6>real</a>`</t>;
+                 <t>`t:<a s=6>real</a>`</t>; <t>`x:A`</t>] <a s=147>P3E_CANON_ASSUMPTION_AT</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=65>DISCH_THEN</a>(<a s=161>X_CHOOSE_TAC</a> <t>`U:A-&gt;bool`</t>) <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=162>rfs_canonical_nbhd</a> (<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs),<a s=118>hs_atlas</a> hs (<a s=112>hs_count</a> hs))
+                       (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) t) C eps x U`</t>
+  <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=131>UNDISCH_TAC</a> <t>`<a s=151>rfs_strong_canonical</a> (<a s=115>rfs_view</a> (hs:(A)rfs_history)) C eps x t U`</t> <a s=18>THEN</a>
+    <a s=163>RULE_ASSUM_TAC</a>(<a s=164>REWRITE_RULE</a>[<a s=126>rfs_view</a>; <a s=127>rfs_vtop</a>; <a s=128>rfs_vatlas</a>; <a s=129>rfs_vmetric</a>]) <a s=18>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=126>rfs_view</a>; <a s=165>rfs_strong_canonical</a>; <a s=166>rfs_canonical_nbhd</a>; <a s=167>rfs_strong_neck</a>;
+                <a s=168>rfs_evolving_neck</a>] <a s=18>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=169>SMT_TAC</a>[];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=98>USE_THEN</a> <g>"CD"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=170>SPECL</a>
+    [<t>`<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>; <t>`<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>;
+     <t>`<a s=120>hs_metric</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs) t`</t>; <t>`C:<a s=6>real</a>`</t>; <t>`eps:<a s=6>real</a>`</t>; <t>`x:A`</t>;
+     <t>`U:A-&gt;bool`</t>]) <a s=18>THEN</a>
+  <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=44>ASM_SIMP_TAC</a>[]; <a s=154>MESON_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The uniform time t1 for a compact set of the last stage, S9(d).           *)</c>
+<c>(* Lam = rp(T)^-2 at the horizon T.  If every y in the compact K has times   *)</c>
+<c>(* s arbitrarily close to T (in the last slab) with R(y,s) &gt; 2 Lam, then for *)</c>
+<c>(* one t1 &lt; T every (x,t) with x in K and t1 &lt; t &lt; T has a strong canonical  *)</c>
+<c>(* neighbourhood: take s_y with T - s_y &lt; d0 = min (T - T_n) (1/(2 Cd Lam)); *)</c>
+<c>(* the sets R(.,s_y) &gt; 2 Lam are open and cover K; a finite subcover gives   *)</c>
+<c>(* t1 = max s_y; P3E_FLOW_PERSIST keeps R &gt; Lam &gt;= rp(t)^-2 after s_y.       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=171>P3E_DISAPPEAR_T1</d> = <a s=4>prove</a>
+ (<t>`<a s=150>?</a><v>eps0</v>. <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>eps0</v> <a s=8>/\</a>
+     <a s=5>!</a>(<v>hs</v>:(A)rfs_history) <v>C</v> <v>eps</v> <v>rp</v> <v>K</v>.
+       <m c=2>&amp;</m>1 <m c=0>&lt;</m> <v>C</v> <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>eps</v> <a s=8>/\</a> <v>eps</v> <m c=4>&lt;=</m> <v>eps0</v> <a s=8>/\</a> <a s=110>rfs_history_ok</a> <v>hs</v> <a s=8>/\</a>
+       <a s=148>rfs_canonical_assumption</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>C</v> <v>eps</v> <v>rp</v> <a s=8>/\</a>
+       (<a s=5>!</a><v>t</v>. <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <v>t</v> <a s=12>==&gt;</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>rp</v> <v>t</v>) <a s=8>/\</a>
+       (<a s=5>!</a><v>s</v> <v>t</v>. <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <v>s</v> <a s=8>/\</a> <v>s</v> <m c=4>&lt;=</m> <v>t</v> <a s=12>==&gt;</a> <v>rp</v> <v>t</v> <m c=4>&lt;=</m> <v>rp</v> <v>s</v>) <a s=8>/\</a>
+       <a s=172>compact_in</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <v>K</v> <a s=8>/\</a>
+       (<a s=5>!</a><v>y</v> <v>d</v>. <v>y</v> <a s=10>IN</a> <v>K</v> <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>d</v>
+              <a s=12>==&gt;</a> <a s=150>?</a><v>s</v>. <a s=113>rfs_horizon</a> <v>hs</v> <m c=7>-</m> <v>d</v> <m c=0>&lt;</m> <v>s</v> <a s=8>/\</a> <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>s</v> <a s=8>/\</a>
+                      <v>s</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a>
+                      <m c=2>&amp;</m>2 <m c=3>*</m> <a s=149>inv</a>(<v>rp</v>(<a s=113>rfs_horizon</a> <v>hs</v>) <m c=6>pow</m> 2) <m c=0>&lt;</m>
+                      <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                                 (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>s</v>) <v>y</v>)
+       <a s=12>==&gt;</a> <a s=150>?</a><v>t1</v>. <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>t1</v> <a s=8>/\</a> <v>t1</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a>
+                <a s=5>!</a><v>t</v> <v>x</v>. <v>t1</v> <m c=0>&lt;</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a> <v>x</v> <a s=10>IN</a> <v>K</v>
+                      <a s=12>==&gt;</a> <a s=150>?</a><v>U</v>. <a s=151>rfs_strong_canonical</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>C</v> <v>eps</v> <v>x</v> <v>t</v> <v>U</v>`</t>,
+  <a s=159>X_CHOOSE_THEN</a> <t>`eps0:<a s=6>real</a>`</t> (<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a> (<a s=87>LABEL_TAC</a> <g>"CB"</g>))
+    <a s=155>P3E_HIST_CANON_BOUND</a> <a s=18>THEN</a>
+  <a s=30>EXISTS_TAC</a> <t>`eps0:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=72>MAP_EVERY</a> <a s=38>X_GEN_TAC</a> [<t>`hs:(A)rfs_history`</t>; <t>`C:<a s=6>real</a>`</t>; <t>`eps:<a s=6>real</a>`</t>; <t>`rp:<a s=6>real</a>-&gt;<a s=6>real</a>`</t>;
+                       <t>`K:A-&gt;bool`</t>] <a s=18>THEN</a>
+  <a s=173>ABBREV_TAC</a> <t>`Lam = <a s=149>inv</a>(rp(<a s=113>rfs_horizon</a> (hs:(A)rfs_history)) <m c=6>pow</m> 2)`</t> <a s=18>THEN</a>
+  <a s=65>DISCH_THEN</a>(<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a> (<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a>
+    (<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a> (<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a>
+    (<a s=160>CONJUNCTS_THEN2</a> (<a s=87>LABEL_TAC</a> <g>"CA"</g>) (<a s=160>CONJUNCTS_THEN2</a> (<a s=87>LABEL_TAC</a> <g>"RP0"</g>)
+    (<a s=160>CONJUNCTS_THEN2</a> (<a s=87>LABEL_TAC</a> <g>"RPM"</g>) (<a s=160>CONJUNCTS_THEN2</a> (<a s=87>LABEL_TAC</a> <g>"CPT"</g>)
+     (<a s=87>LABEL_TAC</a> <g>"LARGE"</g>))))))))) <a s=18>THEN</a>
+  <c>(* the last slab *)</c>
+  <a s=19>MP_TAC</a>(<a s=156>ISPEC</a> <t>`hs:(A)rfs_history`</t> <a s=135>P3E_LAST_SLAB_FLOW</a>) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <c>(* Lam, Cd, d0 *)</c>
+  <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> Lam`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=174>EXPAND_TAC</a> <g>"Lam"</g> <a s=18>THEN</a> <a s=28>MATCH_MP_TAC</a> <a s=175>REAL_LT_INV</a> <a s=18>THEN</a> <a s=28>MATCH_MP_TAC</a> <a s=176>REAL_POW_LT</a> <a s=18>THEN</a>
+    <a s=98>USE_THEN</a> <g>"RP0"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=5>!</a><v>t</v>. <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=4>&lt;=</m> <a s=113>rfs_horizon</a> (hs:(A)rfs_history)
+                    <a s=12>==&gt;</a> <a s=149>inv</a>(rp <v>t</v> <m c=6>pow</m> 2) <m c=4>&lt;=</m> Lam`</t> (<a s=87>LABEL_TAC</a> <g>"LAM"</g>) <a s=35>THENL</a>
+   [<a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=174>EXPAND_TAC</a> <g>"Lam"</g> <a s=18>THEN</a> <a s=28>MATCH_MP_TAC</a> <a s=177>REAL_LE_INV2</a> <a s=18>THEN</a>
+    <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=28>MATCH_MP_TAC</a> <a s=176>REAL_POW_LT</a> <a s=18>THEN</a> <a s=98>USE_THEN</a> <g>"RP0"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=28>MATCH_MP_TAC</a> <a s=178>REAL_POW_LE2</a> <a s=18>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+       [<a s=28>MATCH_MP_TAC</a> <a s=179>REAL_LT_IMP_LE</a> <a s=18>THEN</a> <a s=98>USE_THEN</a> <g>"RP0"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a>
+        <a s=88>ASM_REAL_ARITH_TAC</a>;
+        <a s=98>USE_THEN</a> <g>"RPM"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[]]];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=173>ABBREV_TAC</a> <t>`Cd = max C (<m c=2>&amp;</m>2)`</t> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> Cd`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a> [<a s=174>EXPAND_TAC</a> <g>"Cd"</g> <a s=18>THEN</a> <m c=9>REAL_ARITH_TAC</m>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=173>ABBREV_TAC</a> <t>`d0 = min (<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs))
+                       (<a s=149>inv</a>(<m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> Lam))`</t> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> d0`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=174>EXPAND_TAC</a> <g>"d0"</g> <a s=18>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=180>REAL_LT_MIN</a>] <a s=18>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=28>MATCH_MP_TAC</a> <a s=175>REAL_LT_INV</a> <a s=18>THEN</a> <a s=28>MATCH_MP_TAC</a> <a s=181>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+       [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=28>MATCH_MP_TAC</a> <a s=181>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[]]];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=5>!</a><v>u</v>. <v>u</v> <m c=0>&lt;</m> d0 <a s=12>==&gt;</a> <m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> <v>u</v> <m c=3>*</m> Lam <m c=4>&lt;=</m> <m c=2>&amp;</m>1`</t> (<a s=87>LABEL_TAC</a> <g>"D0"</g>) <a s=35>THENL</a>
+   [<a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`u <m c=4>&lt;=</m> <a s=149>inv</a>(<m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> Lam)`</t> <a s=19>MP_TAC</a> <a s=35>THENL</a>
+     [<a s=131>UNDISCH_TAC</a> <t>`u <m c=0>&lt;</m> d0`</t> <a s=18>THEN</a> <a s=174>EXPAND_TAC</a> <g>"d0"</g> <a s=18>THEN</a> <m c=9>REAL_ARITH_TAC</m>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> <m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> Lam`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+     [<a s=28>MATCH_MP_TAC</a> <a s=181>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+       [<m c=9>REAL_ARITH_TAC</m>; <a s=28>MATCH_MP_TAC</a> <a s=181>REAL_LT_MUL</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[]];
+      <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=65>DISCH_THEN</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=182>MATCH_MP</a> <a s=183>REAL_LE_LMUL</a> <a s=67>o</a> <a s=184>CONJ</a>
+      (<a s=182>MATCH_MP</a> <a s=179>REAL_LT_IMP_LE</a> (<a s=185>ASSUME</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> <m c=2>&amp;</m>2 <m c=3>*</m> Cd <m c=3>*</m> Lam`</t>))) <a s=18>THEN</a>
+    <a s=44>ASM_SIMP_TAC</a>[<a s=186>REAL_MUL_RINV</a>; <a s=187>REAL_LT_IMP_NZ</a>] <a s=18>THEN</a> <m c=9>REAL_ARITH_TAC</m>;
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d0 <m c=10>&gt;=</m> <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)`</t>
+  <a s=92>ASSUME_TAC</a> <a s=35>THENL</a> [<a s=174>EXPAND_TAC</a> <g>"d0"</g> <a s=18>THEN</a> <m c=9>REAL_ARITH_TAC</m>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* the times s_y *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=150>?</a><v>sf</v>:A-&gt;<a s=6>real</a>. <a s=5>!</a><v>y</v>. <v>y</v> <a s=10>IN</a> K
+       <a s=12>==&gt;</a> <a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d0 <m c=0>&lt;</m> <v>sf</v> <v>y</v> <a s=8>/\</a>
+           <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs) <m c=4>&lt;=</m> <v>sf</v> <v>y</v> <a s=8>/\</a> <v>sf</v> <v>y</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> hs <a s=8>/\</a>
+           <m c=2>&amp;</m>2 <m c=3>*</m> Lam <m c=0>&lt;</m> <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> hs (<a s=112>hs_count</a> hs))
+                                 (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) (<v>sf</v> <v>y</v>)) <v>y</v>`</t>
+  (<a s=159>X_CHOOSE_THEN</a> <t>`sf:A-&gt;<a s=6>real</a>`</t> (<a s=87>LABEL_TAC</a> <g>"SF"</g>)) <a s=35>THENL</a>
+   [<a s=61>SUBGOAL_THEN</a>
+     <t>`<a s=5>!</a><v>y</v>. <v>y</v> <a s=10>IN</a> K
+          <a s=12>==&gt;</a> <a s=150>?</a><v>s</v>. <a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d0 <m c=0>&lt;</m> <v>s</v> <a s=8>/\</a>
+                  <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs) <m c=4>&lt;=</m> <v>s</v> <a s=8>/\</a> <v>s</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> hs <a s=8>/\</a>
+                  <m c=2>&amp;</m>2 <m c=3>*</m> Lam <m c=0>&lt;</m> <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> hs (<a s=112>hs_count</a> hs))
+                                        (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) <v>s</v>) <v>y</v>`</t>
+    <a s=19>MP_TAC</a> <a s=35>THENL</a>
+     [<a s=38>X_GEN_TAC</a> <t>`y:A`</t> <a s=18>THEN</a> <a s=39>DISCH_TAC</a> <a s=18>THEN</a>
+      <a s=98>USE_THEN</a> <g>"LARGE"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[];
+      <a s=65>DISCH_THEN</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=164>REWRITE_RULE</a>[<a s=191>RIGHT_IMP_EXISTS_THM</a>; <a s=192>SKOLEM_THM</a>]) <a s=18>THEN</a>
+      <a s=25>REWRITE_TAC</a>[]];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* the open cover and a finite subcover *)</c>
+  <a s=173>ABBREV_TAC</a>
+   <t>`Vf = \<v>y</v>:A. {x | x <a s=10>IN</a> <a s=11>topspace</a>(<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)) <a s=8>/\</a>
+                    <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> hs (<a s=112>hs_count</a> hs))
+                               (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) (sf <v>y</v>)) x <m c=11>&gt;</m> <m c=2>&amp;</m>2 <m c=3>*</m> Lam}`</t> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=150>?</a><v>FF</v>:A-&gt;bool. <a s=196>FINITE</a> <v>FF</v> <a s=8>/\</a> <v>FF</v> <a s=197>SUBSET</a> K <a s=8>/\</a> K <a s=197>SUBSET</a> <a s=198>UNIONS</a> (<a s=31>IMAGE</a> (Vf:A-&gt;A-&gt;bool) <v>FF</v>)`</t>
+  (<a s=159>X_CHOOSE_THEN</a> <t>`F0:A-&gt;bool`</t> <a s=62>STRIP_ASSUME_TAC</a>) <a s=35>THENL</a>
+   [<a s=98>USE_THEN</a> <g>"CPT"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=142>GEN_REWRITE_RULE</a> <a s=143>I</a> [<a s=199>compact_in</a>]) <a s=18>THEN</a>
+    <a s=65>DISCH_THEN</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`<a s=31>IMAGE</a> (Vf:A-&gt;A-&gt;bool) K`</t> <a s=67>o</a> <a s=141>CONJUNCT2</a>) <a s=18>THEN</a>
+    <a s=100>ANTS_TAC</a> <a s=35>THENL</a>
+     [<a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+       [<a s=25>REWRITE_TAC</a>[<a s=200>FORALL_IN_IMAGE</a>] <a s=18>THEN</a> <a s=38>X_GEN_TAC</a> <t>`y:A`</t> <a s=18>THEN</a> <a s=39>DISCH_TAC</a> <a s=18>THEN</a>
+        <a s=174>EXPAND_TAC</a> <g>"Vf"</g> <a s=18>THEN</a>
+        <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>;
+                       <t>`<a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs))
+                                   (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) ((sf:A-&gt;<a s=6>real</a>) y))`</t>]
+          <a s=201>CONTINUOUS_MAP_UPPER_LOWER_SEMICONTINUOUS_LT</a>) <a s=18>THEN</a>
+        <a s=28>MATCH_MP_TAC</a>(<m c=12>TAUT</m> <t>`p <a s=8>/\</a> (q <a s=12>==&gt;</a> r) <a s=12>==&gt;</a> (p &lt;=&gt; q <a s=8>/\</a> s) <a s=12>==&gt;</a> r`</t>) <a s=18>THEN</a>
+        <a s=34>CONJ_TAC</a> <a s=35>THENL</a> [<a s=37>ALL_TAC</a>; <a s=133>SIMP_TAC</a>[]] <a s=18>THEN</a>
+        <a s=28>MATCH_MP_TAC</a> <a s=204>MFD_SCALAR_CONTINUOUS</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+        <a s=98>USE_THEN</a> <g>"SF"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`y:A`</t>) <a s=18>THEN</a>
+        <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=22>ASM_REWRITE_TAC</a>[]; <a s=17>STRIP_TAC</a>] <a s=18>THEN</a>
+        <a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[];
+        <a s=25>REWRITE_TAC</a>[<a s=205>SUBSET</a>; <a s=206>IN_UNIONS</a>; <a s=207>EXISTS_IN_IMAGE</a>] <a s=18>THEN</a>
+        <a s=38>X_GEN_TAC</a> <t>`y:A`</t> <a s=18>THEN</a> <a s=39>DISCH_TAC</a> <a s=18>THEN</a> <a s=30>EXISTS_TAC</a> <t>`y:A`</t> <a s=18>THEN</a>
+        <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=174>EXPAND_TAC</a> <g>"Vf"</g> <a s=18>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=208>IN_ELIM_THM</a>] <a s=18>THEN</a>
+        <a s=98>USE_THEN</a> <g>"SF"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`y:A`</t>) <a s=18>THEN</a>
+        <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=22>ASM_REWRITE_TAC</a>[]; <a s=17>STRIP_TAC</a>] <a s=18>THEN</a>
+        <a s=22>ASM_REWRITE_TAC</a>[<a s=209>real_gt</a>] <a s=18>THEN</a>
+        <a s=98>USE_THEN</a> <g>"CPT"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=140>CONJUNCT1</a> <a s=67>o</a> <a s=142>GEN_REWRITE_RULE</a> <a s=143>I</a> [<a s=199>compact_in</a>]) <a s=18>THEN</a>
+        <a s=210>ASM</a> <a s=211>SET_TAC</a>[]];
+      <a s=65>DISCH_THEN</a>(<a s=159>X_CHOOSE_THEN</a> <t>`VV:(A-&gt;bool)-&gt;bool`</t> <a s=62>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+      <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`Vf:A-&gt;A-&gt;bool`</t>; <t>`K:A-&gt;bool`</t>; <t>`VV:(A-&gt;bool)-&gt;bool`</t>]
+        <a s=212>FINITE_SUBSET_IMAGE</a>) <a s=18>THEN</a>
+      <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=65>DISCH_THEN</a>(<a s=159>X_CHOOSE_THEN</a> <t>`F1:A-&gt;bool`</t> <a s=62>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+      <a s=30>EXISTS_TAC</a> <t>`F1:A-&gt;bool`</t> <a s=18>THEN</a> <a s=63>ASM_SMT_TAC</a>[]];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* t1 = the largest of T - d0 and the s_y of the subcover *)</c>
+  <a s=19>MP_TAC</a>(<a s=156>ISPEC</a> <t>`(<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d0) <a s=213>INSERT</a> <a s=31>IMAGE</a> (sf:A-&gt;<a s=6>real</a>) F0`</t>
+    <a s=214>SUP_FINITE_LEMMA</a>) <a s=18>THEN</a>
+  <a s=44>ASM_SIMP_TAC</a>[<a s=215>FINITE_INSERT</a>; <a s=216>FINITE_IMAGE</a>; <a s=217>NOT_INSERT_EMPTY</a>] <a s=18>THEN</a>
+  <a s=65>DISCH_THEN</a>(<a s=159>X_CHOOSE_THEN</a> <t>`t1:<a s=6>real</a>`</t> <a s=62>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+  <a s=30>EXISTS_TAC</a> <t>`t1:<a s=6>real</a>`</t> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d0 <m c=4>&lt;=</m> t1 <a s=8>/\</a>
+                <a s=5>!</a><v>y</v>. <v>y</v> <a s=10>IN</a> F0 <a s=12>==&gt;</a> (sf:A-&gt;<a s=6>real</a>) <v>y</v> <m c=4>&lt;=</m> t1`</t>
+  <a s=62>STRIP_ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=218>IN_INSERT</a>];
+      <a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a>
+      <a s=25>REWRITE_TAC</a>[<a s=218>IN_INSERT</a>; <a s=219>IN_IMAGE</a>] <a s=18>THEN</a> <a s=63>ASM_SMT_TAC</a>[]];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`t1 <m c=0>&lt;</m> <a s=113>rfs_horizon</a> (hs:(A)rfs_history)`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=131>UNDISCH_TAC</a> <t>`t1 <a s=10>IN</a> (<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d0) <a s=213>INSERT</a> <a s=31>IMAGE</a> (sf:A-&gt;<a s=6>real</a>) F0`</t> <a s=18>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=218>IN_INSERT</a>; <a s=219>IN_IMAGE</a>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=35>THENL</a>
+     [<a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=98>USE_THEN</a> <g>"SF"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`x:A`</t>) <a s=18>THEN</a> <a s=100>ANTS_TAC</a> <a s=35>THENL</a>
+       [<a s=210>ASM</a> <a s=211>SET_TAC</a>[]; <a s=88>ASM_REAL_ARITH_TAC</a>]];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=34>CONJ_TAC</a> <a s=35>THENL</a> [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=22>ASM_REWRITE_TAC</a>[]] <a s=18>THEN</a>
+  <c>(* the canonical neighbourhoods after t1 *)</c>
+  <a s=72>MAP_EVERY</a> <a s=38>X_GEN_TAC</a> [<t>`t:<a s=6>real</a>`</t>; <t>`x:A`</t>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=150>?</a><v>y</v>:A. <v>y</v> <a s=10>IN</a> F0 <a s=8>/\</a> (x:A) <a s=10>IN</a> (Vf:A-&gt;A-&gt;bool) <v>y</v>`</t> <a s=62>STRIP_ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=131>UNDISCH_TAC</a> <t>`K <a s=197>SUBSET</a> <a s=198>UNIONS</a> (<a s=31>IMAGE</a> (Vf:A-&gt;A-&gt;bool) F0)`</t> <a s=18>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=205>SUBSET</a>; <a s=206>IN_UNIONS</a>; <a s=207>EXISTS_IN_IMAGE</a>] <a s=18>THEN</a> <a s=63>ASM_SMT_TAC</a>[];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=131>UNDISCH_TAC</a> <t>`(x:A) <a s=10>IN</a> Vf (y:A)`</t> <a s=18>THEN</a> <a s=174>EXPAND_TAC</a> <g>"Vf"</g> <a s=18>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=208>IN_ELIM_THM</a>; <a s=209>real_gt</a>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=98>USE_THEN</a> <g>"SF"</g> (<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`y:A`</t>) <a s=18>THEN</a>
+  <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=210>ASM</a> <a s=211>SET_TAC</a>[]; <a s=17>STRIP_TAC</a>] <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`(sf:A-&gt;<a s=6>real</a>) y <m c=4>&lt;=</m> t1`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[]; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* persistence from (x, sf y) to (x, t) along the slab flow *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`Lam <m c=0>&lt;</m> <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs))
+                     (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) t) x`</t>
+  <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=28>MATCH_MP_TAC</a> <a s=73>P3E_FLOW_PERSIST</a> <a s=18>THEN</a>
+    <a s=72>MAP_EVERY</a> <a s=30>EXISTS_TAC</a>
+     [<t>`<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>;
+      <t>`<a s=111>hs_time</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>; <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history)`</t>;
+      <t>`Cd:<a s=6>real</a>`</t>; <t>`(sf:A-&gt;<a s=6>real</a>) y`</t>] <a s=18>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=16>REPEAT</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=38>X_GEN_TAC</a> <t>`u:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=174>EXPAND_TAC</a> <g>"Cd"</g> <a s=18>THEN</a>
+      <a s=61>SUBGOAL_THEN</a>
+       <t>`<a s=149>inv</a>(rp u <m c=6>pow</m> 2) <m c=4>&lt;=</m> <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs))
+                                      (<a s=120>hs_metric</a> hs (<a s=112>hs_count</a> hs) u) x`</t>
+      <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+       [<a s=28>MATCH_MP_TAC</a> <a s=220>REAL_LE_TRANS</a> <a s=18>THEN</a> <a s=30>EXISTS_TAC</a> <t>`Lam:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+        <a s=98>USE_THEN</a> <g>"LAM"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+        <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+      <a s=98>USE_THEN</a> <g>"CB"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=72>MAP_EVERY</a> <a s=30>EXISTS_TAC</a> [<t>`eps:<a s=6>real</a>`</t>; <t>`rp:<a s=6>real</a>-&gt;<a s=6>real</a>`</t>] <a s=18>THEN</a>
+      <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=98>USE_THEN</a> <g>"D0"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <c>(* the canonical neighbourhood assumption at (x,t) *)</c>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=149>inv</a>(rp t <m c=6>pow</m> 2) <m c=4>&lt;=</m> <a s=121>rfs_vscalar</a> (<a s=115>rfs_view</a> (hs:(A)rfs_history)) t x`</t>
+  <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`hs:(A)rfs_history`</t>; <t>`t:<a s=6>real</a>`</t>] <a s=109>P3E_LAST_SLAB_VIEW</a>) <a s=18>THEN</a>
+    <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=17>STRIP_TAC</a>] <a s=18>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=28>MATCH_MP_TAC</a> <a s=179>REAL_LT_IMP_LE</a> <a s=18>THEN</a> <a s=28>MATCH_MP_TAC</a> <a s=221>REAL_LET_TRANS</a> <a s=18>THEN</a>
+    <a s=30>EXISTS_TAC</a> <t>`Lam:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+    <a s=98>USE_THEN</a> <g>"LAM"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=28>MATCH_MP_TAC</a> <a s=147>P3E_CANON_ASSUMPTION_AT</a> <a s=18>THEN</a> <a s=30>EXISTS_TAC</a> <t>`rp:<a s=6>real</a>-&gt;<a s=6>real</a>`</t> <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`hs:(A)rfs_history`</t>; <t>`t:<a s=6>real</a>`</t>] <a s=109>P3E_LAST_SLAB_VIEW</a>) <a s=18>THEN</a>
+  <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=65>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=25>REWRITE_TAC</a>[<a s=140>CONJUNCT1</a> <a href="#L459">th</a>; <a s=140>CONJUNCT1</a>(<a s=141>CONJUNCT2</a> <a href="#L459">th</a>)]) <a s=18>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The removed points have large curvature near the surgery                  *)</c>
+<c>(* time, S9(a), and the uniform t1 for a compact set off Omega_rho.  A point *)</c>
+<c>(* y of the last stage outside Omega_rho either is not in Omega = p3_omega   *)</c>
+<c>(* (R(y,t) -&gt; infinity: Omega is the set where R stays bounded along times   *)</c>
+<c>(* tending to T) or has R(gl)(y) &gt; rho^-2 &gt;= 2 Lam, and R(y,t) -&gt; R(gl)(y)   *)</c>
+<c>(* (P3E_LIMIT_SCALAR); either way R(y,s) &gt; 2 Lam at times s arbitrarily     *)</c>
+<c>(* close to T.                                                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=222>P3E_REMOVED_LARGE</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>(<v>hs</v>:(A)rfs_history) <v>gl</v> <v>rho</v> <v>Lam</v> <v>y</v> <v>d</v>.
+     <a s=110>rfs_history_ok</a> <v>hs</v> <a s=8>/\</a>
+     open_in (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=223>p3_omega</a> <v>hs</v>) <a s=8>/\</a>
+     <a s=224>rfs_limit_metric</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>),<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                      (<a s=223>p3_omega</a> <v>hs</v>) (<a s=113>rfs_horizon</a> <v>hs</v>) (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <v>gl</v> <a s=8>/\</a>
+     <m c=2>&amp;</m>2 <m c=3>*</m> <v>Lam</v> <m c=4>&lt;=</m> <a s=149>inv</a>(<v>rho</v> <m c=6>pow</m> 2) <a s=8>/\</a>
+     <v>y</v> <a s=10>IN</a> <a s=11>topspace</a>(<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <a s=8>/\</a>
+     <a s=225>~</a>(<v>y</v> <a s=10>IN</a> <a s=226>p3_omega_rho</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=223>p3_omega</a> <v>hs</v>) <v>gl</v> <v>rho</v>) <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>d</v>
+     <a s=12>==&gt;</a> <a s=150>?</a><v>s</v>. <a s=113>rfs_horizon</a> <v>hs</v> <m c=7>-</m> <v>d</v> <m c=0>&lt;</m> <v>s</v> <a s=8>/\</a> <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>s</v> <a s=8>/\</a>
+             <v>s</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a>
+             <m c=2>&amp;</m>2 <m c=3>*</m> <v>Lam</v> <m c=0>&lt;</m> <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                                   (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <v>s</v>) <v>y</v>`</t>,
+  <a s=16>REPEAT</a> <a s=86>GEN_TAC</a> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=111>hs_time</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs) <m c=0>&lt;</m> <a s=113>rfs_horizon</a> hs`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=25>REWRITE_TAC</a>[<a s=125>rfs_horizon</a>] <a s=18>THEN</a>
+    <a s=138>FIRST_ASSUM</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`<a s=112>hs_count</a>(hs:(A)rfs_history)`</t> <a s=67>o</a> <a s=140>CONJUNCT1</a> <a s=67>o</a> <a s=141>CONJUNCT2</a> <a s=67>o</a>
+                <a s=142>GEN_REWRITE_RULE</a> <a s=143>I</a> [<a s=144>rfs_history_ok</a>]) <a s=18>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=123>LE_REFL</a>];
+    <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=89>ASM_CASES_TAC</a> <t>`(y:A) <a s=10>IN</a> <a s=223>p3_omega</a> hs`</t> <a s=35>THENL</a>
+   [<a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>2 <m c=3>*</m> Lam <m c=0>&lt;</m> <a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)) gl y`</t>
+    <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+     [<a s=131>UNDISCH_TAC</a> <t>`<a s=225>~</a>((y:A) <a s=10>IN</a> <a s=226>p3_omega_rho</a> (<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs))
+                                (<a s=223>p3_omega</a> hs) gl rho)`</t> <a s=18>THEN</a>
+      <a s=22>ASM_REWRITE_TAC</a>[<a s=227>p3_omega_rho</a>; <a s=208>IN_ELIM_THM</a>; <a s=228>REAL_NOT_LE</a>] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=19>MP_TAC</a>(<a s=20>ISPECL</a> [<t>`<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>;
+                   <t>`<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>;
+                   <t>`<a s=223>p3_omega</a> (hs:(A)rfs_history)`</t>; <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history)`</t>;
+                   <t>`<a s=120>hs_metric</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)`</t>; <t>`gl:A-&gt;<a s=6>real</a>^3^3`</t>; <t>`y:A`</t>]
+      <a s=229>P3E_LIMIT_SCALAR</a>) <a s=18>THEN</a>
+    <a s=100>ANTS_TAC</a> <a s=35>THENL</a>
+     [<a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=138>FIRST_ASSUM</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`<a s=112>hs_count</a>(hs:(A)rfs_history)`</t> <a s=67>o</a> <a s=140>CONJUNCT1</a> <a s=67>o</a> <a s=141>CONJUNCT2</a> <a s=67>o</a>
+                  <a s=141>CONJUNCT2</a> <a s=67>o</a> <a s=142>GEN_REWRITE_RULE</a> <a s=143>I</a> [<a s=144>rfs_history_ok</a>]) <a s=18>THEN</a>
+      <a s=25>REWRITE_TAC</a>[<a s=123>LE_REFL</a>; <a s=124>GSYM</a> <a s=125>rfs_horizon</a>; <a s=146>ricci_flow_from</a>; <a s=64>ricci_flow_on</a>] <a s=18>THEN</a>
+      <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+      <a s=30>EXISTS_TAC</a> <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)`</t> <a s=18>THEN</a>
+      <a s=34>CONJ_TAC</a> <a s=35>THENL</a> [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+      <a s=16>REPEAT</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a> <a s=90>FIRST_X_ASSUM</a> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>;
+      <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=65>DISCH_THEN</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a>
+      <t>`<a s=14>mfd_scalar</a> (<a s=118>hs_atlas</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)) gl y <m c=7>-</m> <m c=2>&amp;</m>2 <m c=3>*</m> Lam`</t>) <a s=18>THEN</a>
+    <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=65>DISCH_THEN</a>(<a s=159>X_CHOOSE_THEN</a> <t>`e1:<a s=6>real</a>`</t> <a s=62>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=30>EXISTS_TAC</a> <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m>
+                min (min d e1) (<a s=113>rfs_horizon</a> hs <m c=7>-</m> <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)) <m c=13>/</m> <m c=2>&amp;</m>2`</t> <a s=18>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`<m c=2>&amp;</m>0 <m c=0>&lt;</m> min (min d e1) (<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m>
+                                       <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs))`</t> <a s=92>ASSUME_TAC</a> <a s=35>THENL</a>
+     [<a s=25>REWRITE_TAC</a>[<a s=180>REAL_LT_MIN</a>] <a s=18>THEN</a> <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=16>REPEAT</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=90>FIRST_X_ASSUM</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m>
+                min (min d e1) (<a s=113>rfs_horizon</a> hs <m c=7>-</m> <a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)) <m c=13>/</m> <m c=2>&amp;</m>2`</t>) <a s=18>THEN</a>
+    <a s=100>ANTS_TAC</a> <a s=35>THENL</a> [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=88>ASM_REAL_ARITH_TAC</a>];
+    <a s=131>UNDISCH_TAC</a> <t>`<a s=225>~</a>((y:A) <a s=10>IN</a> <a s=223>p3_omega</a> hs)`</t> <a s=18>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[<a s=232>p3_omega</a>; <a s=208>IN_ELIM_THM</a>; <a s=233>NOT_EXISTS_THM</a>] <a s=18>THEN</a>
+    <a s=65>DISCH_THEN</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a> <t>`<m c=2>&amp;</m>2 <m c=3>*</m> Lam`</t>) <a s=18>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=234>NOT_FORALL_THM</a>; <a s=235>NOT_IMP</a>; <a s=233>NOT_EXISTS_THM</a>] <a s=18>THEN</a>
+    <a s=65>DISCH_THEN</a>(<a s=159>X_CHOOSE_THEN</a> <t>`t1:<a s=6>real</a>`</t> <a s=62>STRIP_ASSUME_TAC</a>) <a s=18>THEN</a>
+    <a s=30>EXISTS_TAC</a> <t>`(max (max t1 (<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d))
+                     (<a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)) <m c=1>+</m> <a s=113>rfs_horizon</a> hs) <m c=13>/</m> <m c=2>&amp;</m>2`</t> <a s=18>THEN</a>
+    <a s=16>REPEAT</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=88>ASM_REAL_ARITH_TAC</a>; <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=88>ASM_REAL_ARITH_TAC</a>; <a s=37>ALL_TAC</a>] <a s=18>THEN</a>
+    <a s=90>FIRST_X_ASSUM</a>(<a s=19>MP_TAC</a> <a s=67>o</a> <a s=139>SPEC</a>
+      <t>`(max (max t1 (<a s=113>rfs_horizon</a> (hs:(A)rfs_history) <m c=7>-</m> d))
+            (<a s=111>hs_time</a> hs (<a s=112>hs_count</a> hs)) <m c=1>+</m> <a s=113>rfs_horizon</a> hs) <m c=13>/</m> <m c=2>&amp;</m>2`</t>) <a s=18>THEN</a>
+    <a s=88>ASM_REAL_ARITH_TAC</a>]);;
+
+<k>let</k> <d s=236>P3E_DISAPPEAR_OMEGA</d> = <a s=4>prove</a>
+ (<t>`<a s=150>?</a><v>eps0</v>. <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>eps0</v> <a s=8>/\</a>
+     <a s=5>!</a>(<v>hs</v>:(A)rfs_history) <v>C</v> <v>eps</v> <v>rp</v> <v>gl</v> <v>rho</v> <v>K</v>.
+       <m c=2>&amp;</m>1 <m c=0>&lt;</m> <v>C</v> <a s=8>/\</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>eps</v> <a s=8>/\</a> <v>eps</v> <m c=4>&lt;=</m> <v>eps0</v> <a s=8>/\</a> <a s=110>rfs_history_ok</a> <v>hs</v> <a s=8>/\</a>
+       <a s=148>rfs_canonical_assumption</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>C</v> <v>eps</v> <v>rp</v> <a s=8>/\</a>
+       (<a s=5>!</a><v>t</v>. <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <v>t</v> <a s=12>==&gt;</a> <m c=2>&amp;</m>0 <m c=0>&lt;</m> <v>rp</v> <v>t</v>) <a s=8>/\</a>
+       (<a s=5>!</a><v>s</v> <v>t</v>. <m c=2>&amp;</m>0 <m c=4>&lt;=</m> <v>s</v> <a s=8>/\</a> <v>s</v> <m c=4>&lt;=</m> <v>t</v> <a s=12>==&gt;</a> <v>rp</v> <v>t</v> <m c=4>&lt;=</m> <v>rp</v> <v>s</v>) <a s=8>/\</a>
+       open_in (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=223>p3_omega</a> <v>hs</v>) <a s=8>/\</a>
+       <a s=224>rfs_limit_metric</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>),<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>))
+                        (<a s=223>p3_omega</a> <v>hs</v>) (<a s=113>rfs_horizon</a> <v>hs</v>) (<a s=120>hs_metric</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <v>gl</v> <a s=8>/\</a>
+       <m c=2>&amp;</m>2 <m c=3>*</m> <a s=149>inv</a>(<v>rp</v>(<a s=113>rfs_horizon</a> <v>hs</v>) <m c=6>pow</m> 2) <m c=4>&lt;=</m> <a s=149>inv</a>(<v>rho</v> <m c=6>pow</m> 2) <a s=8>/\</a>
+       <a s=172>compact_in</a> (<a s=116>hs_top</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) <v>K</v> <a s=8>/\</a>
+       <a s=237>DISJOINT</a> <v>K</v> (<a s=226>p3_omega_rho</a> (<a s=118>hs_atlas</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>)) (<a s=223>p3_omega</a> <v>hs</v>) <v>gl</v> <v>rho</v>)
+       <a s=12>==&gt;</a> <a s=150>?</a><v>t1</v>. <a s=111>hs_time</a> <v>hs</v> (<a s=112>hs_count</a> <v>hs</v>) <m c=4>&lt;=</m> <v>t1</v> <a s=8>/\</a> <v>t1</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a>
+                <a s=5>!</a><v>t</v> <v>x</v>. <v>t1</v> <m c=0>&lt;</m> <v>t</v> <a s=8>/\</a> <v>t</v> <m c=0>&lt;</m> <a s=113>rfs_horizon</a> <v>hs</v> <a s=8>/\</a> <v>x</v> <a s=10>IN</a> <v>K</v>
+                      <a s=12>==&gt;</a> <a s=150>?</a><v>U</v>. <a s=151>rfs_strong_canonical</a> (<a s=115>rfs_view</a> <v>hs</v>) <v>C</v> <v>eps</v> <v>x</v> <v>t</v> <v>U</v>`</t>,
+  <a s=159>X_CHOOSE_THEN</a> <t>`eps0:<a s=6>real</a>`</t> (<a s=160>CONJUNCTS_THEN2</a> <a s=92>ASSUME_TAC</a> (<a s=87>LABEL_TAC</a> <g>"T1"</g>))
+    <a s=171>P3E_DISAPPEAR_T1</a> <a s=18>THEN</a>
+  <a s=30>EXISTS_TAC</a> <t>`eps0:<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=16>REPEAT</a> <a s=86>GEN_TAC</a> <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=98>USE_THEN</a> <g>"T1"</g> <a s=28>MATCH_MP_TAC</a> <a s=18>THEN</a> <a s=30>EXISTS_TAC</a> <t>`rp:<a s=6>real</a>-&gt;<a s=6>real</a>`</t> <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=72>MAP_EVERY</a> <a s=38>X_GEN_TAC</a> [<t>`y:A`</t>; <t>`d:<a s=6>real</a>`</t>] <a s=18>THEN</a> <a s=17>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=28>MATCH_MP_TAC</a> <a s=222>P3E_REMOVED_LARGE</a> <a s=18>THEN</a>
+  <a s=72>MAP_EVERY</a> <a s=30>EXISTS_TAC</a> [<t>`gl:A-&gt;<a s=6>real</a>^3^3`</t>; <t>`rho:<a s=6>real</a>`</t>] <a s=18>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=131>UNDISCH_TAC</a> <t>`<a s=172>compact_in</a> (<a s=116>hs_top</a> (hs:(A)rfs_history) (<a s=112>hs_count</a> hs)) K`</t> <a s=18>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=199>compact_in</a>] <a s=18>THEN</a> <a s=210>ASM</a> <a s=211>SET_TAC</a>[];
+    <a s=210>ASM</a> <a s=211>SET_TAC</a>[]]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[872,""],[1200,"../../hol-light/tactics.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1103,"poincare_statement.ml.html"],[219,"pc_mfd_riem.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[956,"pc_rfa_maxp.ml.html"],[1003,"pc_rfs_geom.ml.html"],[200,"pc_mfd_base.ml.html"],[1197,"../../hol-light/simp.ml.html"],[216,"pc_mfd_maps.ml.html"],[957,"pc_rfa_mfd.ml.html"],[1186,"../../hol-light/pair.ml.html"],[974,"pc_rfa_scalar.ml.html"],[925,"pc_rf_basic.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1141,"../../hol-light/Multivariate/realanalysis.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1198,"../../hol-light/smt.ml.html"],[1176,"../../hol-light/lib.ml.html"],[1158,"../../hol-light/equal.ml.html"],[774,"pc_p2c_l112.ml.html"],[1151,"../../hol-light/calc_rat.ml.html"],[1154,"../../hol-light/class.ml.html"],[1137,"../../hol-light/Multivariate/misc.ml.html"],[1192,"../../hol-light/realarith.ml.html"],[1191,"../../hol-light/real.ml.html"],[1004,"pc_rfs_history.ml.html"],[835,"pc_p3_defs.ml.html"],[35,"pc_apx_event.ml.html"],[1181,"../../hol-light/meson.ml.html"],[739,"pc_p2c_cderiv.ml.html"],[773,"pc_p2c_iface.ml.html"],[1157,"../../hol-light/drule.ml.html"],[1160,"../../hol-light/fusion.ml.html"],[42,"pc_apx_scal.ml.html"],[876,"pc_p3e_limscal.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,32,0],[4,907,115],[5,244,70],[6,1556,379],[7,79,13],[5,98,68],[8,38,21],[9,39,680],[10,89,2667],[5,159,69],[11,813,17],[8,142,22],[12,98,45],[4,183,16],[4,688,89],[4,134,8],[4,446,58],[5,294,36],[13,70,5],[14,675,59],[13,23,20],[15,173,16],[14,666,55],[11,812,12],[12,97,8],[4,582,73],[16,26,1],[4,474,64],[9,145,698],[17,71,71],[17,68,70],[4,538,67],[4,134,9],[9,1057,197],[4,177,14],[4,472,62],[4,432,57],[4,410,55],[8,141,6],[13,17,19],[18,327,3],[14,738,76],[3,56,1],[19,32,67],[20,78,565],[1,1767,256],[21,278,274],[22,2810,1420],[20,105,570],[21,49,270],[23,2659,1253],[20,87,568],[1,397,242],[20,130,572],[21,146,271],[6,54,373],[12,104,46],[22,1391,1416],[4,705,92],[4,671,85],[24,1875,62],[19,31,1],[4,639,79],[4,404,53],[25,28,7],[26,66,7],[12,103,9],[27,993,14],[18,437,7],[4,192,19],[3,73,2],[20,75,564],[21,274,273],[10,44795,2797],[20,142,573],[1,1776,259],[20,173,577],[1,1779,260],[6,65,376],[20,122,571],[1,1764,255],[21,842,281],[23,2662,1254],[4,518,65],[4,244,31],[28,617,43],[29,165,18],[4,698,91],[4,407,54],[4,249,32],[22,2381,1418],[22,2387,299],[30,354,39],[22,1997,248],[22,3312,411],[4,285,40],[27,201,2],[4,762,100],[1,1723,213],[28,557,40],[31,536,31],[31,690,33],[32,917,185],[1,1724,218],[28,566,41],[32,101,13],[3,143,3],[33,160,59],[33,73,51],[33,71,50],[33,312,73],[34,67,69],[33,206,65],[33,75,52],[34,71,70],[33,77,53],[34,75,71],[33,79,54],[12,379,64],[35,2851,45],[21,334,57],[26,373,43],[33,311,36],[33,205,28],[34,66,9],[34,70,10],[34,74,11],[12,378,27],[4,458,60],[33,190,61],[14,732,73],[33,189,24],[3,160,4],[10,8313,2699],[10,6723,2696],[4,273,38],[5,249,31],[5,124,13],[5,136,14],[14,640,44],[25,20,3],[33,159,22],[19,49,68],[19,48,2],[3,196,5],[12,403,68],[6,58,374],[5,326,71],[12,330,60],[17,350,33],[12,402,31],[36,981,71],[3,205,6],[5,286,35],[37,1436,28],[38,163,3],[4,642,80],[4,620,75],[4,473,63],[12,322,59],[4,276,39],[14,644,46],[12,329,23],[12,321,22],[12,178,15],[12,165,14],[24,1873,61],[5,263,32],[3,257,7],[10,6717,2695],[14,748,79],[14,766,80],[32,694,147],[32,628,134],[32,1009,200],[32,1080,212],[31,24,2],[32,545,121],[32,93,12],[39,501,17],[32,639,136],[5,103,12],[40,541,57],[32,729,152],[32,371,80],[20,81,566],[1,1770,257],[21,282,275],[29,302,39],[29,418,57],[20,84,567],[1,1773,258],[21,285,276],[9,134,696],[9,117,692],[9,94,687],[10,6715,626],[9,253,45],[10,21700,1692],[29,171,19],[29,371,52],[41,21,0],[9,116,15],[9,186,32],[9,257,46],[9,63,4],[1,1772,229],[4,319,43],[9,334,54],[9,1684,281],[9,81,684],[9,4901,614],[9,1461,254],[9,1507,260],[9,714,127],[9,202,36],[9,225,39],[1,1723,215],[31,32,4],[3,472,8],[34,411,98],[33,98,56],[5,429,74],[34,429,100],[34,428,44],[32,155,26],[42,23,0],[1,1783,261],[6,62,375],[34,410,42],[29,233,27],[29,245,29],[29,191,22],[3,542,9],[9,123,694]];window.HOLDOC_SETS=[[47,48,49],[51,52,53],[54,55],[56,57,58],[74,75,76],[77,78],[79,80,81],[82,83,84,85],[102,103,104],[107,108],[188,189,190],[193,194,195],[202,203],[230,231]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

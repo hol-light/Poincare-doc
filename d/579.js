@@ -1,0 +1,1 @@
+HOLDOC.defs(579,[["theorem","P2AT_THM_8_1_VIEW_FIX","|- !u:A->bool. P2A_THM_8_1_VIEW_FIX_STATEMENT u","src/pc_p2a_t81u.ml:30"],["theorem","P2AT_THM_8_1","|- !u:A->bool. P2_THM_8_1_STATEMENT u","src/pc_p2a_t81u.ml:38"]]);

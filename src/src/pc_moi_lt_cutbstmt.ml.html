@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_moi_lt_cutbstmt.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_moi_lt_cutbstmt.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_moi_lt_cutbstmt.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (19)</summary><ul class="outline"><li class="k-definition"><a href="#L35" title="moi_lcus_mr">moi_lcus_mr</a></li>
+<li class="k-constant"><a href="#L36" title="moi_lcus_mr">moi_lcus_mr</a></li>
+<li class="k-definition"><a href="#L38" title="moi_lcus_as">moi_lcus_as</a></li>
+<li class="k-constant"><a href="#L39" title="moi_lcus_as">moi_lcus_as</a></li>
+<li class="k-definition"><a href="#L43" title="moi_lcus_at">moi_lcus_at</a></li>
+<li class="k-constant"><a href="#L44" title="moi_lcus_at">moi_lcus_at</a></li>
+<li class="k-definition"><a href="#L46" title="moi_lcus_au">moi_lcus_au</a></li>
+<li class="k-constant"><a href="#L47" title="moi_lcus_au">moi_lcus_au</a></li>
+<li class="k-definition"><a href="#L51" title="moi_lcus_av">moi_lcus_av</a></li>
+<li class="k-constant"><a href="#L52" title="moi_lcus_av">moi_lcus_av</a></li>
+<li class="k-definition"><a href="#L54" title="moi_lcus_model">moi_lcus_model</a></li>
+<li class="k-constant"><a href="#L55" title="moi_lcus_model">moi_lcus_model</a></li>
+<li class="k-term"><a href="#L66" title="MOI_LCUS_SEAM">MOI_LCUS_SEAM</a></li>
+<li class="k-value"><a href="#L81" title="MOI_LCUS_ARC_FROM_SEAM">MOI_LCUS_ARC_FROM_SEAM</a></li>
+<li class="k-value"><a href="#L83" title="MOI_LCUS_UNIT_TARGETS">MOI_LCUS_UNIT_TARGETS</a></li>
+<li class="k-theorem"><a href="#L90" title="MOI_LCUS_SAN_ENDS">MOI_LCUS_SAN_ENDS</a></li>
+<li class="k-theorem"><a href="#L102" title="MOI_LCUS_SAN_WORDS">MOI_LCUS_SAN_WORDS</a></li>
+<li class="k-value"><a href="#L135" title="moi_lcus_words_ok">moi_lcus_words_ok</a></li>
+<li class="k-theorem"><a href="#L157" title="MOI_LCUSD_CUT_ARC_SPLIT">MOI_LCUSD_CUT_ARC_SPLIT</a></li></ul></details>
+<details open><summary>Loads (4)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_moi_loop_stmt4.ml.html">src/pc_moi_loop_stmt4.ml</a></li></ul></details>
+<details><summary>Loaded by (5)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_moi_loop_status.ml.html">src/pc_moi_loop_status.ml</a></li><li><a href="pc_moi_lt_cutb.ml.html">src/pc_moi_lt_cutb.ml</a></li><li><a href="pc_moi_lt_model2d.ml.html">src/pc_moi_lt_model2d.ml</a></li><li><a href="pc_moi_lt_seam.ml.html">src/pc_moi_lt_seam.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="160"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* pc_moi_lt_cutbstmt: the two statements into which the arc case of the cut *)</c>
+<c>(* step of the loop theorem (Moise GTM 47 p.185-187 Cases 3-4) is split;     *)</c>
+<c>(* together they give MOI_LT4_CUT_ARC_SPLIT (pc_moi_loop_stmt4.ml).          *)</c>
+<c>(*   moi_lcus_mr: the model rectangle [0,3] x [0,1]; the chords x = 1 and   *)</c>
+<c>(*   x = 2 cut it into R1 (left), R0 (middle) and R2 (right).               *)</c>
+<c>(*   moi_lcus_as, _at, _au, _av: the four arcs of its boundary between the  *)</c>
+<c>(*   chord ends, counterclockwise from (1,1): A_s = (1,1) (0,1) (0,0) (1,0),*)</c>
+<c>(*   A_t = (1,0) (2,0), A_u = (2,0) (3,0) (3,1) (2,1), A_v = (2,1) (1,1).    *)</c>
+<c>(*   moi_lcus_model c f g e: g is a PL homeomorphism of the model onto the  *)</c>
+<c>(*   source triangle, boundary onto boundary, carrying the two chords onto  *)</c>
+<c>(*   the source of a double component k of f that meets the boundary of c, *)</c>
+<c>(*   and e tells how f identifies the chords: Case 3 (e) f(g(1,t)) =       *)</c>
+<c>(*   f(g(2,1-t)), Case 4 (not e) f(g(1,t)) = f(g(2,t)).                     *)</c>
+<c>(*   MOI_LCUS_SEAM (pc_moi_lt_seam.ml): the disk D_2 = R1 + R0 + R2 reglued *)</c>
+<c>(*   crosswise, with the touching seam along k pushed apart inside the     *)</c>
+<c>(*   buffer w: a normal2 disk of smaller complexity whose boundary loop is  *)</c>
+<c>(*   homotopic in w to the D_2 word (Case 3: s1 s4 s3 s2; Case 4:           *)</c>
+<c>(*   s1 s2^-1 s3 s4^-1, with s1..s4 the images of A_s, A_t, A_u, A_v).      *)</c>
+<c>(*   MOI_LCUS_ARC_FROM_SEAM (pc_moi_lt_cutb.ml): MOI_LCUS_SEAM ==&gt;          *)</c>
+<c>(*   MOI_LT4_CUT_ARC_SPLIT (source arcs, the model g, D_1 = R1 + R2 with no *)</c>
+<c>(*   change in c, the paths s1..s4 and the words).                          *)</c>
+<c>(* Sanity: the arc ends (MOI_LCUS_SAN_ENDS), the two words are loops under  *)</c>
+<c>(* the model relation (MOI_LCUS_SAN_WORDS), and a mechanical check that the *)</c>
+<c>(* two words are the f2 words of the two disjuncts of MOI_LT4_CUT_ARC_SPLIT *)</c>
+<c>(* after s1..s4 are replaced by the arc images (moi_lcus_words_ok).          *)</c>
+<c>(* Glue: MOI_LCUSD_CUT_ARC_SPLIT.                                            *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_moi_loop_stmt4.ml.html"><g>"src/pc_moi_loop_stmt4.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<k>let</k> <d s=3>moi_lcus_mr</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>moi_lcus_mr</d> = interval[<a s=7>vec</a> 0:<a s=8>real</a>^2,<a s=9>vector</a>[<m c=1>&amp;</m>3; <m c=1>&amp;</m>1]]`</t>;;
+
+<k>let</k> <d s=12>moi_lcus_as</d> = <m c=0>new_definition</m>
+ <t>`<d s=13>moi_lcus_as</d> = <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>1]:<a s=8>real</a>^2,<a s=9>vector</a>[<m c=1>&amp;</m>0; <m c=1>&amp;</m>1]) <m c=2>++</m>
+                <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>0; <m c=1>&amp;</m>1],<a s=9>vector</a>[<m c=1>&amp;</m>0; <m c=1>&amp;</m>0]) <m c=2>++</m>
+                <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>0; <m c=1>&amp;</m>0],<a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>0])`</t>;;
+
+<k>let</k> <d s=17>moi_lcus_at</d> = <m c=0>new_definition</m>
+ <t>`<d s=18>moi_lcus_at</d> = <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>0]:<a s=8>real</a>^2,<a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>0])`</t>;;
+
+<k>let</k> <d s=19>moi_lcus_au</d> = <m c=0>new_definition</m>
+ <t>`<d s=20>moi_lcus_au</d> = <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>0]:<a s=8>real</a>^2,<a s=9>vector</a>[<m c=1>&amp;</m>3; <m c=1>&amp;</m>0]) <m c=2>++</m>
+                <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>3; <m c=1>&amp;</m>0],<a s=9>vector</a>[<m c=1>&amp;</m>3; <m c=1>&amp;</m>1]) <m c=2>++</m>
+                <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>3; <m c=1>&amp;</m>1],<a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>1])`</t>;;
+
+<k>let</k> <d s=21>moi_lcus_av</d> = <m c=0>new_definition</m>
+ <t>`<d s=22>moi_lcus_av</d> = <a s=14>linepath</a>(<a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>1]:<a s=8>real</a>^2,<a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>1])`</t>;;
+
+<k>let</k> <d s=23>moi_lcus_model</d> = <m c=0>new_definition</m>
+ <t>`<d s=24>moi_lcus_model</d> (c:(<a s=8>real</a>^N-&gt;bool)-&gt;bool) (f:<a s=8>real</a>^2-&gt;<a s=8>real</a>^N) (g:<a s=8>real</a>^2-&gt;<a s=8>real</a>^2) (e:bool) &lt;=&gt;
+    (<a s=25>?</a><v>g'</v>. <a s=26>pl_homeomorphism</a> (<a s=6>moi_lcus_mr</a>,<a s=27>std_triangle</a>) (g,<v>g'</v>)) <a s=28>/\</a>
+    <a s=29>IMAGE</a> g (<a s=30>relative_frontier</a> <a s=6>moi_lcus_mr</a>) = <a s=30>relative_frontier</a> <a s=27>std_triangle</a> <a s=28>/\</a>
+    (<a s=25>?</a><v>k</v>. <v>k</v> <a s=31>IN</a> <a s=32>components</a> (<a s=33>moi_lt_double_image</a> f) <a s=28>/\</a>
+         <a s=34>~</a>(<v>k</v> <a s=35>INTER</a> <a s=36>complex_boundary</a> c = {}) <a s=28>/\</a>
+         {x | x <a s=31>IN</a> <a s=27>std_triangle</a> <a s=28>/\</a> f x <a s=31>IN</a> <v>k</v>} =
+         <a s=29>IMAGE</a> g (segment[<a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>0],<a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>1]] <a s=37>UNION</a>
+                  segment[<a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>0],<a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>1]])) <a s=28>/\</a>
+    (<a s=38>!</a><v>t</v>. <m c=1>&amp;</m>0 <m c=3>&lt;=</m> <v>t</v> <a s=28>/\</a> <v>t</v> <m c=3>&lt;=</m> <m c=1>&amp;</m>1
+         <a s=42>==&gt;</a> f (g (<a s=9>vector</a>[<m c=1>&amp;</m>1; <v>t</v>])) = f (g (<a s=9>vector</a>[<m c=1>&amp;</m>2; if e then <m c=1>&amp;</m>1 <m c=4>-</m> <v>t</v> else <v>t</v>])))`</t>;;
+
+<k>let</k> <d s=47>MOI_LCUS_SEAM</d> =
+ <t>`<a s=38>!</a>(<v>c</v>:(<a s=8>real</a>^N-&gt;bool)-&gt;bool) (<v>f</v>:<a s=8>real</a>^2-&gt;<a s=8>real</a>^N) <v>w</v> (<v>g</v>:<a s=8>real</a>^2-&gt;<a s=8>real</a>^2) <v>e</v>.
+     <a s=48>FINITE</a> <v>c</v> <a s=28>/\</a> <a s=49>combinatorial_manifold_with_boundary</a> 3 <v>c</v> <a s=28>/\</a> <a s=50>orientable_complex</a> <v>c</v> <a s=28>/\</a>
+     <a s=51>moi_lt_normal2_disk</a> <v>c</v> <v>f</v> <a s=28>/\</a>
+     open_in (<a s=52>subtopology</a> <a s=53>euclidean</a> (<a s=36>complex_boundary</a> <v>c</v>)) <v>w</v> <a s=28>/\</a>
+     <a s=29>IMAGE</a> <v>f</v> (<a s=30>relative_frontier</a> <a s=27>std_triangle</a>) <a s=54>SUBSET</a> <v>w</v> <a s=28>/\</a>
+     <a s=24>moi_lcus_model</a> <v>c</v> <v>f</v> <v>g</v> <v>e</v>
+     <a s=42>==&gt;</a> <a s=25>?</a><v>f2</v>. <a s=51>moi_lt_normal2_disk</a> <v>c</v> <v>f2</v> <a s=28>/\</a>
+              <a s=55>moi_lt_disk_complexity</a> <v>f2</v> <m c=5>&lt;</m> <a s=55>moi_lt_disk_complexity</a> <v>f</v> <a s=28>/\</a>
+              <a s=59>homotopic_loops</a> <v>w</v> (<v>f2</v> <a s=60>o</a> <a s=61>std_triangle_loop</a>)
+               (if <v>e</v> then (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) <m c=2>++</m> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>) <m c=2>++</m>
+                          (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) <m c=2>++</m> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>)
+                else (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) <m c=2>++</m> <a s=62>reversepath</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>) <m c=2>++</m>
+                     (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) <m c=2>++</m> <a s=62>reversepath</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>))`</t>;;
+
+<k>let</k> <d s=63>MOI_LCUS_ARC_FROM_SEAM</d> = <a s=64>mk_imp</a>(<a s=47>MOI_LCUS_SEAM</a>,<a s=65>MOI_LT4_CUT_ARC_SPLIT</a>);;
+
+<k>let</k> <d s=66>MOI_LCUS_UNIT_TARGETS</d> = [<a s=63>MOI_LCUS_ARC_FROM_SEAM</a>; <a s=47>MOI_LCUS_SEAM</a>];;
+
+<k>if</k> not (<a s=67>forall</a> (<k>fun</k> t -&gt; <a s=68>type_of</a> t = <a s=69>bool_ty</a> &amp;&amp; <a s=70>frees</a> t = []) <a s=66>MOI_LCUS_UNIT_TARGETS</a>)
+<k>then</k> failwith <g>"MOI_LCUS_UNIT_TARGETS: not closed booleans"</g>;;
+
+<c>(* Sanity: the ends of the four model arcs. *)</c>
+
+<k>let</k> <d s=71>MOI_LCUS_SAN_ENDS</d> = <a s=72>prove</a>
+ (<t>`<a s=73>pathstart</a> <a s=13>moi_lcus_as</a> = <a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>1]:<a s=8>real</a>^2 <a s=28>/\</a> <a s=74>pathfinish</a> <a s=13>moi_lcus_as</a> = <a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>0] <a s=28>/\</a>
+   <a s=73>pathstart</a> <a s=18>moi_lcus_at</a> = <a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>0]:<a s=8>real</a>^2 <a s=28>/\</a> <a s=74>pathfinish</a> <a s=18>moi_lcus_at</a> = <a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>0] <a s=28>/\</a>
+   <a s=73>pathstart</a> <a s=20>moi_lcus_au</a> = <a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>0]:<a s=8>real</a>^2 <a s=28>/\</a> <a s=74>pathfinish</a> <a s=20>moi_lcus_au</a> = <a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>1] <a s=28>/\</a>
+   <a s=73>pathstart</a> <a s=22>moi_lcus_av</a> = <a s=9>vector</a>[<m c=1>&amp;</m>2; <m c=1>&amp;</m>1]:<a s=8>real</a>^2 <a s=28>/\</a> <a s=74>pathfinish</a> <a s=22>moi_lcus_av</a> = <a s=9>vector</a>[<m c=1>&amp;</m>1; <m c=1>&amp;</m>1]`</t>,
+  <a s=75>REWRITE_TAC</a>[<a s=12>moi_lcus_as</a>; <a s=17>moi_lcus_at</a>; <a s=19>moi_lcus_au</a>; <a s=21>moi_lcus_av</a>; <a s=76>PATHSTART_JOIN</a>;
+              <a s=77>PATHFINISH_JOIN</a>; <a s=78>PATHSTART_LINEPATH</a>; <a s=79>PATHFINISH_LINEPATH</a>]);;
+
+<c>(* Sanity (teeth): under the model relation both words of MOI_LCUS_SEAM are *)</c>
+<c>(* loops with matching joints, and in Case 3 s3 has the ends of s1, in Case *)</c>
+<c>(* 4 s2 and s4 are loops (the side conditions of the two disjuncts).         *)</c>
+
+<k>let</k> <d s=80>MOI_LCUS_SAN_WORDS</d> = <a s=72>prove</a>
+ (<t>`<a s=38>!</a>(<v>c</v>:(<a s=8>real</a>^N-&gt;bool)-&gt;bool) (<v>f</v>:<a s=8>real</a>^2-&gt;<a s=8>real</a>^N) (<v>g</v>:<a s=8>real</a>^2-&gt;<a s=8>real</a>^2) <v>e</v>.
+     <a s=24>moi_lcus_model</a> <v>c</v> <v>f</v> <v>g</v> <v>e</v>
+     <a s=42>==&gt;</a> (if <v>e</v>
+          then <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) <a s=28>/\</a>
+               <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) = <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>)
+          else <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) =
+                 <a s=73>pathstart</a> (<a s=62>reversepath</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>)) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<a s=62>reversepath</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>)) =
+                 <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=20>moi_lcus_au</a>) =
+                 <a s=73>pathstart</a> (<a s=62>reversepath</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>)) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<a s=62>reversepath</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>)) =
+                 <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=13>moi_lcus_as</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=18>moi_lcus_at</a>) <a s=28>/\</a>
+               <a s=74>pathfinish</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>) = <a s=73>pathstart</a> (<v>f</v> <a s=60>o</a> <v>g</v> <a s=60>o</a> <a s=22>moi_lcus_av</a>))`</t>,
+  <a s=81>REPEAT</a> <a s=82>GEN_TAC</a> <a s=83>THEN</a> <a s=75>REWRITE_TAC</a>[<a s=23>moi_lcus_model</a>] <a s=83>THEN</a>
+  <a s=84>DISCH_THEN</a>(<a s=85>MP_TAC</a> <a s=86>o</a> <a s=87>last</a> <a s=86>o</a> <a s=88>CONJUNCTS</a>) <a s=83>THEN</a>
+  <a s=84>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=85>MP_TAC</a>(<a s=89>SPEC</a> <t>`<m c=1>&amp;</m>0`</t> <a href="#L124">th</a>) <a s=83>THEN</a> <a s=85>MP_TAC</a>(<a s=89>SPEC</a> <t>`<m c=1>&amp;</m>1`</t> <a href="#L124">th</a>)) <a s=83>THEN</a>
+  <a s=75>REWRITE_TAC</a>[<a s=90>REAL_POS</a>; <a s=91>REAL_LE_REFL</a>; <a s=92>REAL_SUB_REFL</a>; <a s=93>REAL_SUB_RZERO</a>] <a s=83>THEN</a>
+  <a s=75>REWRITE_TAC</a>[<a s=94>PATHSTART_COMPOSE</a>; <a s=95>PATHFINISH_COMPOSE</a>; <a s=96>PATHSTART_REVERSEPATH</a>;
+              <a s=97>PATHFINISH_REVERSEPATH</a>; <a s=71>MOI_LCUS_SAN_ENDS</a>; <a s=98>o_THM</a>] <a s=83>THEN</a>
+  <a s=99>CONV_TAC</a> <a s=100>REAL_RAT_REDUCE_CONV</a> <a s=83>THEN</a>
+  <a s=101>ASM_CASES_TAC</a> <t>`e:bool`</t> <a s=83>THEN</a> <a s=102>ASM_REWRITE_TAC</a>[] <a s=83>THEN</a> <a s=103>MESON_TAC</a>[]);;
+
+<c>(* Mechanical check: with s1, s2, s3, s4 replaced by the images of A_s,    *)</c>
+<c>(* A_t, A_u, A_v, the f2 words of the two disjuncts of                      *)</c>
+<c>(* MOI_LT4_CUT_ARC_SPLIT are the two branches of the word of MOI_LCUS_SEAM. *)</c>
+
+<k>let</k> <d s=104>moi_lcus_words_ok</d> =
+  <k>let</k> sv n = <a s=105>mk_var</a>(<a href="#L136">n</a>,<t>`:<a s=8>real</a>^1-&gt;<a s=8>real</a>^N`</t>) <k>in</k>
+  <k>let</k> s1 = <a href="#L136">sv</a> <g>"s1"</g> <k>and</k> s2 = <a href="#L136">sv</a> <g>"s2"</g> <k>and</k> s3 = <a href="#L136">sv</a> <g>"s3"</g> <k>and</k> s4 = <a href="#L136">sv</a> <g>"s4"</g> <k>in</k>
+  <k>let</k> im a = <a s=106>mk_comb</a>(<a s=106>mk_comb</a>(<t>`(<a s=60>o</a>):(<a s=8>real</a>^2-&gt;<a s=8>real</a>^N)-&gt;(<a s=8>real</a>^1-&gt;<a s=8>real</a>^2)-&gt;<a s=8>real</a>^1-&gt;<a s=8>real</a>^N`</t>,
+                             <t>`f:<a s=8>real</a>^2-&gt;<a s=8>real</a>^N`</t>),
+                     <a s=106>mk_comb</a>(<a s=106>mk_comb</a>(<t>`(<a s=60>o</a>):(<a s=8>real</a>^2-&gt;<a s=8>real</a>^2)-&gt;(<a s=8>real</a>^1-&gt;<a s=8>real</a>^2)-&gt;<a s=8>real</a>^1-&gt;<a s=8>real</a>^2`</t>,
+                                     <t>`g:<a s=8>real</a>^2-&gt;<a s=8>real</a>^2`</t>), <a href="#L138">a</a>)) <k>in</k>
+  <k>let</k> th = [<a href="#L138">im</a> <t>`<a s=13>moi_lcus_as</a>`</t>,<a href="#L137">s1</a>; <a href="#L138">im</a> <t>`<a s=18>moi_lcus_at</a>`</t>,<a href="#L137">s2</a>; <a href="#L138">im</a> <t>`<a s=20>moi_lcus_au</a>`</t>,<a href="#L137">s3</a>;
+            <a href="#L138">im</a> <t>`<a s=22>moi_lcus_av</a>`</t>,<a href="#L137">s4</a>] <k>in</k>
+  <k>let</k> w3 = <t>`s1 <m c=2>++</m> s4 <m c=2>++</m> s3 <m c=2>++</m> (s2:<a s=8>real</a>^1-&gt;<a s=8>real</a>^N)`</t> <k>and</k>
+      w4 = <t>`s1 <m c=2>++</m> <a s=62>reversepath</a> s2 <m c=2>++</m> s3 <m c=2>++</m> <a s=62>reversepath</a> (s4:<a s=8>real</a>^1-&gt;<a s=8>real</a>^N)`</t> <k>in</k>
+  <k>let</k> cb = snd(<a s=107>dest_exists</a>(snd(<a s=108>dest_imp</a>(snd(<a s=109>strip_forall</a> <a s=47>MOI_LCUS_SEAM</a>))))) <k>in</k>
+  <k>let</k> wd = <a s=110>rand</a>(<a s=87>last</a>(<a s=111>conjuncts</a> <a href="#L146">cb</a>)) <k>in</k>
+  <k>let</k> a = <a s=110>rand</a>(<a s=112>rator</a> <a href="#L147">wd</a>) <k>and</k> b = <a s=110>rand</a> <a href="#L147">wd</a> <k>in</k>
+  <a s=113>aconv</a> (<a s=114>subst</a> <a href="#L142">th</a> <a href="#L144">w3</a>) <a href="#L148">a</a> &amp;&amp; <a s=113>aconv</a> (<a s=114>subst</a> <a href="#L142">th</a> <a href="#L145">w4</a>) <a href="#L148">b</a> &amp;&amp;
+  <a s=115>can</a> (<a s=116>find_term</a> (<a s=113>aconv</a> <a href="#L144">w3</a>)) <a s=65>MOI_LT4_CUT_ARC_SPLIT</a> &amp;&amp;
+  <a s=115>can</a> (<a s=116>find_term</a> (<a s=113>aconv</a> <a href="#L145">w4</a>)) <a s=65>MOI_LT4_CUT_ARC_SPLIT</a>;;
+
+<k>if</k> not <a s=104>moi_lcus_words_ok</a> <k>then</k> failwith <g>"moi_lcus_words_ok"</g>;;
+
+<c>(* Glue: the two statements give MOI_LT4_CUT_ARC_SPLIT. *)</c>
+
+<k>let</k> <d s=117>MOI_LCUSD_CUT_ARC_SPLIT</d> = <a s=72>prove</a>
+ (<a s=64>mk_imp</a>(<a s=118>list_mk_conj</a> <a s=66>MOI_LCUS_UNIT_TARGETS</a>, <a s=65>MOI_LT4_CUT_ARC_SPLIT</a>),
+  <a s=84>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=119>ACCEPT_TAC</a>(<a s=120>MP</a> (<a s=121>CONJUNCT1</a> <a href="#L159">th</a>) (<a s=122>CONJUNCT2</a> <a href="#L159">th</a>))));;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[297,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1153,"../../hol-light/cart.ml.html"],[1173,"../../hol-light/int.ml.html"],[1139,"../../hol-light/Multivariate/paths.ml.html"],[1148,"../../hol-light/bool.ml.html"],[494,"pc_moi_stmt.ml.html"],[231,"pc_moi_core_stmt.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1127,"../../hol-light/Multivariate/convex.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[284,"pc_moi_loop_stmt.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[285,"pc_moi_loop_stmt2.ml.html"],[1203,"../../hol-light/trivia.ml.html"],[287,"pc_moi_loop_stmt4.ml.html"],[1176,"../../hol-light/lib.ml.html"],[1160,"../../hol-light/fusion.ml.html"],[1200,"../../hol-light/tactics.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1192,"../../hol-light/realarith.ml.html"],[1191,"../../hol-light/real.ml.html"],[1151,"../../hol-light/calc_rat.ml.html"],[1154,"../../hol-light/class.ml.html"],[1181,"../../hol-light/meson.ml.html"],[1146,"../../hol-light/basics.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,35,0],[4,575,19],[5,150,27],[3,36,13],[6,87,1241],[7,1556,379],[8,534,112],[9,87,568],[1,397,242],[3,38,1],[3,39,14],[10,1973,1081],[1,513,244],[10,32,1076],[3,43,2],[3,44,15],[3,46,3],[3,47,16],[3,51,4],[3,52,17],[3,54,5],[3,55,18],[11,326,71],[12,36,32],[13,641,142],[11,98,68],[14,145,698],[15,11127,945],[14,39,680],[16,11198,2546],[17,73,90],[11,429,74],[14,97,688],[13,595,139],[14,91,686],[11,244,70],[9,75,564],[18,274,273],[19,44795,2797],[11,159,69],[9,122,571],[1,1764,255],[18,842,281],[6,2662,1254],[3,66,6],[14,134,696],[12,88,39],[13,600,140],[20,53,34],[19,428,2671],[16,24,2516],[14,117,692],[17,78,91],[9,78,565],[1,1767,256],[18,278,274],[10,17855,1088],[21,19,17],[13,644,143],[10,29,1075],[3,81,7],[11,161,18],[22,53,2],[3,83,8],[23,194,34],[24,234,19],[24,195,13],[24,295,32],[3,90,9],[25,907,115],[10,20,1072],[10,23,1073],[26,666,55],[10,435,68],[10,440,69],[10,1990,145],[10,1994,146],[3,102,10],[25,183,16],[25,518,65],[25,134,8],[25,639,79],[25,446,58],[23,28,7],[23,55,13],[11,152,16],[11,249,31],[27,145,26],[1,1723,213],[28,239,47],[28,323,68],[10,349,54],[10,353,55],[10,427,66],[10,431,67],[21,24,2],[25,350,46],[29,425,26],[30,165,18],[26,675,59],[31,981,71],[3,135,11],[24,257,24],[24,269,27],[32,335,46],[32,328,41],[32,332,44],[24,410,41],[32,325,39],[24,405,40],[24,669,73],[32,160,19],[23,93,19],[32,259,27],[3,157,12],[11,101,11],[25,337,45],[11,163,19],[11,124,13],[11,136,14]];window.HOLDOC_SETS=[[4,5],[10,11],[15,16],[39,40,41],[43,44,45,46],[56,57,58]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

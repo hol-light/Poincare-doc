@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_p3_core.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_p3_core.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_p3_core.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (18)</summary><ul class="outline"><li class="k-definition"><a href="#L33" title="p3_extra">p3_extra</a></li>
+<li class="k-constant"><a href="#L34" title="p3_extra">p3_extra</a></li>
+<li class="k-definition"><a href="#L67" title="P3_START_STATEMENT">P3_START_STATEMENT</a></li>
+<li class="k-constant"><a href="#L68" title="P3_START_STATEMENT">P3_START_STATEMENT</a></li>
+<li class="k-definition"><a href="#L101" title="P3_PROP_16_1_STATEMENT">P3_PROP_16_1_STATEMENT</a></li>
+<li class="k-constant"><a href="#L102" title="P3_PROP_16_1_STATEMENT">P3_PROP_16_1_STATEMENT</a></li>
+<li class="k-definition"><a href="#L129" title="P3_PROP_17_1_STATEMENT">P3_PROP_17_1_STATEMENT</a></li>
+<li class="k-constant"><a href="#L130" title="P3_PROP_17_1_STATEMENT">P3_PROP_17_1_STATEMENT</a></li>
+<li class="k-definition"><a href="#L162" title="P3_LEMMA_15_11_STATEMENT">P3_LEMMA_15_11_STATEMENT</a></li>
+<li class="k-constant"><a href="#L163" title="P3_LEMMA_15_11_STATEMENT">P3_LEMMA_15_11_STATEMENT</a></li>
+<li class="k-definition"><a href="#L190" title="P3_FLOW_EXTENSION_STATEMENT">P3_FLOW_EXTENSION_STATEMENT</a></li>
+<li class="k-constant"><a href="#L191" title="P3_FLOW_EXTENSION_STATEMENT">P3_FLOW_EXTENSION_STATEMENT</a></li>
+<li class="k-definition"><a href="#L212" title="P3_LEMMA_17_12_STATEMENT">P3_LEMMA_17_12_STATEMENT</a></li>
+<li class="k-constant"><a href="#L213" title="P3_LEMMA_17_12_STATEMENT">P3_LEMMA_17_12_STATEMENT</a></li>
+<li class="k-definition"><a href="#L241" title="P3_THM_15_9_STATEMENT">P3_THM_15_9_STATEMENT</a></li>
+<li class="k-constant"><a href="#L242" title="P3_THM_15_9_STATEMENT">P3_THM_15_9_STATEMENT</a></li>
+<li class="k-definition"><a href="#L270" title="P4_EXTINCTION_STATEMENT">P4_EXTINCTION_STATEMENT</a></li>
+<li class="k-constant"><a href="#L271" title="P4_EXTINCTION_STATEMENT">P4_EXTINCTION_STATEMENT</a></li></ul></details>
+<details open><summary>Loads (4)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_p3_inv.ml.html">src/pc_p3_inv.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_p3_assembly.ml.html">src/pc_p3_assembly.ml</a></li><li><a href="pc_p3_c1712.ml.html">src/pc_p3_c1712.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="285"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Unit pc_p3_core: the core statements of Part 3, the results that the    *)</c>
+<c>(* assembly (pc_p3_assembly) uses: MT Claim 15.1 (start),                  *)</c>
+<c>(* Prop 16.1, Prop 17.1, Lemma 15.11 with the surgery operation of Sec 15.4, *)</c>
+<c>(* the extension of a slab by Ricci flow (MT p. 409), Lemma 17.12, Thm 15.9 *)</c>
+<c>(* in continuation form, and the Part 4 interface P4_EXTINCTION_STATEMENT  *)</c>
+<c>(* (MT Thm 18.1, simply connected case; Part 4 proves it from the          *)</c>
+<c>(* FINITE_EXTINCTION and P4_PINCH_FROM_INV statements: P4_EXTINCTION_ALIGN). *)</c>
+<c>(* Each argument u only fixes a carrier type.  S0, P2_NORMALIZE, is in      *)</c>
+<c>(* pc_p3_iface.                                                             *)</c>
+<c>(*                                                                          *)</c>
+<c>(* Sections S0b and S1-S8.                                                  *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_p3_inv.ml.html"><g>"src/pc_p3_inv.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S0b. The extra history invariant p3_extra dl hs, on the history carrier   *)</c>
+<c>(* A + num#num#real^3, kept outside p3_struct; dl is the control of p3_struct *)</c>
+<c>(* (p3_stepf dd under p3_inv).  (F) fresh points: stage k only uses INL      *)</c>
+<c>(* points and INR(j,i,y) with j &lt;= k, so INR(SUC n,i,y) are fresh for the    *)</c>
+<c>(* cap cores of event SUC n (rfs_event_ok needs cores disjoint from the     *)</c>
+<c>(* whole old stage).  (P1) the plus half of every surgery neck of event k is *)</c>
+<c>(* discarded; (P2) plus halves of distinct necks of an event are disjoint   *)</c>
+<c>(* (Lemma 17.12 needs both).  Identity events are excluded                  *)</c>
+<c>(* inside the proof of Lemma 17.12 (slab maximality), not here.             *)</c>
+<c>(* Extensions with the same events keep it (P3_EXTRA_EXTENDS_SAME).         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=3>p3_extra</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>p3_extra</d> (dl:<a s=7>real</a>-&gt;<a s=7>real</a>) (hs:(A<m c=1>+</m>num#num#<a s=7>real</a>^3)rfs_history) &lt;=&gt;
+    (<a s=11>!</a><v>k</v>. <v>k</v> <m c=2>&lt;=</m> <a s=15>hs_count</a> hs
+         <a s=16>==&gt;</a> <a s=17>topspace</a>(<a s=18>hs_top</a> hs <v>k</v>) <a s=19>SUBSET</a>
+             <a s=20>IMAGE</a> INL (:A) <a s=21>UNION</a> {INR(j,i,y) | j,i,y | j <m c=2>&lt;=</m> <v>k</v>}) <a s=22>/\</a>
+    (<a s=11>!</a><v>k</v>. 1 <m c=2>&lt;=</m> <v>k</v> <a s=22>/\</a> <v>k</v> <m c=2>&lt;=</m> <a s=15>hs_count</a> hs
+         <a s=16>==&gt;</a> (<a s=11>!</a><v>i</v>. <v>i</v> <a s=23>IN</a> <a s=24>ev_index</a>(<a s=25>hs_event</a> hs <v>k</v>)
+                  <a s=16>==&gt;</a> <a s=26>DISJOINT</a> (<a s=20>IMAGE</a> (<a s=27>ev_neck</a>(<a s=25>hs_event</a> hs <v>k</v>) <v>i</v>)
+                                      {y | y <a s=23>IN</a> <a s=28>rfs_neck_dom</a> (dl(<a s=29>hs_time</a> hs <v>k</v>)) <a s=22>/\</a>
+                                           <m c=3>&amp;</m>1 <m c=4>&lt;</m> <a s=35>norm</a> y})
+                               (<a s=17>topspace</a>(<a s=18>hs_top</a> hs <v>k</v>))) <a s=22>/\</a>
+             (<a s=11>!</a><v>i</v> <v>j</v>. <v>i</v> <a s=23>IN</a> <a s=24>ev_index</a>(<a s=25>hs_event</a> hs <v>k</v>) <a s=22>/\</a> <v>j</v> <a s=23>IN</a> <a s=24>ev_index</a>(<a s=25>hs_event</a> hs <v>k</v>) <a s=22>/\</a>
+                    <a s=36>~</a>(<v>i</v> = <v>j</v>)
+                    <a s=16>==&gt;</a> <a s=26>DISJOINT</a> (<a s=20>IMAGE</a> (<a s=27>ev_neck</a>(<a s=25>hs_event</a> hs <v>k</v>) <v>i</v>)
+                                        {y | y <a s=23>IN</a> <a s=28>rfs_neck_dom</a> (dl(<a s=29>hs_time</a> hs <v>k</v>)) <a s=22>/\</a>
+                                             <m c=3>&amp;</m>1 <m c=4>&lt;</m> <a s=35>norm</a> y})
+                                 (<a s=20>IMAGE</a> (<a s=27>ev_neck</a>(<a s=25>hs_event</a> hs <v>k</v>) <v>j</v>)
+                                        {y | y <a s=23>IN</a> <a s=28>rfs_neck_dom</a> (dl(<a s=29>hs_time</a> hs <v>k</v>)) <a s=22>/\</a>
+                                             <m c=3>&amp;</m>1 <m c=4>&lt;</m> <a s=35>norm</a> y})))`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S1. MT Claim 15.1 as the start of the construction (Cor 15.10's proof:   *)</c>
+<c>(* the flow from a normalized metric on [0, T_1], no surgery):              *)</c>
+<c>(* a controlled history with no event and horizon T_1 on A + num#num#real^3 *)</c>
+<c>(* starting at a normalized closed orientable (top,atlas,g) with abs Rm &lt;=  *)</c>
+<c>(* b0 (MT's 2^-4 and 2 become the dimensional constants c, C                *)</c>
+<c>(* of PDE_CURVATURE_TIME; b0 = min(1, c / T_1)).  kappa0: Prop 4.11 volume  *)</c>
+<c>(* part; eps &lt;= eps2 makes R &lt; eps^-2 on [0,T_1], so the canonical          *)</c>
+<c>(* neighbourhood assumption is void there.  The manifold is simply connected *)</c>
+<c>(* (p3_struct records simply connected components of the initial stage,     *)</c>
+<c>(* for stage separation).  The history also satisfies p3_extra (stage 0     *)</c>
+<c>(* uses INL points only, no events).                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=37>P3_START_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=38>P3_START_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=39>?</a><v>kappa0</v> <v>eps2</v> <v>b0</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>kappa0</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps2</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>b0</v> <a s=22>/\</a>
+      <a s=11>!</a><v>C</v> <v>eps</v> <v>hf</v> <v>md</v> <v>g0</v> <v>A0</v> <v>rs</v> <v>ks</v> <v>dd</v>.
+         <m c=3>&amp;</m>1 <m c=4>&lt;</m> <v>C</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps</v> <a s=22>/\</a> <v>eps</v> <m c=2>&lt;=</m> <v>eps2</v> <a s=22>/\</a> <a s=40>p3_hfun</a> <v>C</v> <v>hf</v> <a s=22>/\</a> <a s=41>p3_modulus</a> <v>md</v> <a s=22>/\</a>
+         <a s=42>p3_std_initial</a> <v>g0</v> <v>A0</v> <a s=22>/\</a>
+         <a s=43>p3_seq_ok</a> <v>rs</v> <a s=22>/\</a> <a s=43>p3_seq_ok</a> <v>ks</v> <a s=22>/\</a> <a s=43>p3_seq_ok</a> <v>dd</v> <a s=22>/\</a> <v>rs</v> 0 = <v>eps</v> <a s=22>/\</a> <v>ks</v> 0 = <v>kappa0</v>
+         <a s=16>==&gt;</a> <a s=11>!</a><v>top</v> <v>atlas</v> <v>g</v>.
+               <a s=44>hausdorff_space</a> <v>top</v> <a s=22>/\</a>
+               <a s=45>smooth_manifold_atlas</a> <v>top</v> (<v>atlas</v>:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^3))-&gt;bool) <a s=22>/\</a>
+               <a s=46>compact_space</a> <v>top</v> <a s=22>/\</a> <a s=47>simply_connected_space</a> <v>top</v> <a s=22>/\</a>
+               <a s=48>mfd_orientable</a> <v>top</v> <v>atlas</v> <a s=22>/\</a>
+               <a s=49>riemannian_metric</a> <v>atlas</v> <v>g</v> <a s=22>/\</a> <a s=50>rfs_normalized</a> (<v>top</v>,<v>atlas</v>) <v>g</v> <a s=22>/\</a>
+               (<a s=11>!</a><v>x</v>. <v>x</v> <a s=23>IN</a> <a s=17>topspace</a> <v>top</v> <a s=16>==&gt;</a> <a s=51>mfd_rm_norm</a> <v>atlas</v> <v>g</v> <v>x</v> <m c=2>&lt;=</m> <v>b0</v>)
+               <a s=16>==&gt;</a> <a s=39>?</a>(hs:(A<m c=1>+</m>num#num#<a s=7>real</a>^3)rfs_history) iota iota'.
+                     <a s=15>hs_count</a> hs = 0 <a s=22>/\</a> <a s=52>rfs_horizon</a> hs = <a s=53>p3_T</a> 1 <a s=22>/\</a>
+                     <a s=54>rfs_initial</a> (<v>top</v>,<v>atlas</v>) <v>g</v> hs iota iota' <a s=22>/\</a>
+                     <a s=55>p3_inv</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (<v>rs</v>,<v>ks</v>,<v>dd</v>) hs <a s=22>/\</a>
+                     <a s=6>p3_extra</a> (<a s=56>p3_stepf</a> <v>dd</v>) hs`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S2. MT Prop 16.1 (noncollapsing through surgery), step i &gt;= 1 (i = 0 is   *)</c>
+<c>(* Claim 15.1): for sequences known up to i there are kappa &lt;= ks i and,    *)</c>
+<c>(* for each r' &lt;= rs i, a control bound dfun r' &lt;= ds i such that every     *)</c>
+<c>(* history satisfying the step hypotheses with dlt = dfun r' and the strong *)</c>
+<c>(* canonical neighbourhood assumption with rs' (r' on I_(i+1)) is           *)</c>
+<c>(* kappa-noncollapsed on scales &lt;= eps.  The                                *)</c>
+<c>(* canonical assumption carries KL's volume clause on C-components          *)</c>
+<c>(* (p3_canonv_assumption) and the noncollapsing has no exemption            *)</c>
+<c>(* (p3_noncoll_all, without the exemption of MT p. 360).  The               *)</c>
+<c>(* thresholds eps16, d16 stand for MT's fixed eps and delta_0 (Sec 15.1.1,  *)</c>
+<c>(* Def 15.7(iii)).                                                          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=57>P3_PROP_16_1_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=58>P3_PROP_16_1_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=39>?</a><v>eps16</v> <v>d16</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps16</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>d16</v> <a s=22>/\</a>
+      <a s=11>!</a><v>C</v> <v>eps</v> <v>hf</v> <v>md</v> <v>g0</v> <v>A0</v>.
+         <m c=3>&amp;</m>1 <m c=4>&lt;</m> <v>C</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps</v> <a s=22>/\</a> <v>eps</v> <m c=2>&lt;=</m> <v>eps16</v> <a s=22>/\</a> <a s=40>p3_hfun</a> <v>C</v> <v>hf</v> <a s=22>/\</a> <a s=41>p3_modulus</a> <v>md</v> <a s=22>/\</a>
+         <a s=42>p3_std_initial</a> <v>g0</v> <v>A0</v>
+         <a s=16>==&gt;</a> <a s=11>!</a><v>i</v> <v>rs</v> <v>ks</v> <v>ds</v>.
+               1 <m c=2>&lt;=</m> <v>i</v> <a s=22>/\</a> <v>rs</v> 0 = <v>eps</v> <a s=22>/\</a> <v>ds</v> 0 <m c=2>&lt;=</m> <v>d16</v> <a s=22>/\</a>
+               <a s=59>p3_seq_upto</a> <v>i</v> <v>rs</v> <a s=22>/\</a> <a s=59>p3_seq_upto</a> <v>i</v> <v>ks</v> <a s=22>/\</a> <a s=59>p3_seq_upto</a> <v>i</v> <v>ds</v>
+               <a s=16>==&gt;</a> <a s=39>?</a><v>kappa</v> <v>dfun</v>.
+                     <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>kappa</v> <a s=22>/\</a> <v>kappa</v> <m c=2>&lt;=</m> <v>ks</v> <v>i</v> <a s=22>/\</a>
+                     (<a s=11>!</a><v>r'</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>r'</v> <a s=22>/\</a> <v>r'</v> <m c=2>&lt;=</m> <v>rs</v> <v>i</v> <a s=16>==&gt;</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>dfun</v> <v>r'</v> <a s=22>/\</a> <v>dfun</v> <v>r'</v> <m c=2>&lt;=</m> <v>ds</v> <v>i</v>) <a s=22>/\</a>
+                     <a s=60>p3_noncoll_prop</a> u (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) <v>i</v> (<v>rs</v>,<v>ks</v>,<v>ds</v>) <v>kappa</v> <v>dfun</v>`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S3. MT Prop 17.1 (strong canonical neighbourhoods through surgery), step *)</c>
+<c>(* i &gt;= 1, relative to any (kappa, dfun) satisfying the conclusion of       *)</c>
+<c>(* Prop 16.1 (MT: the constant delta(r_(i+1)) of Prop 16.1): there are      *)</c>
+<c>(* r' &lt;= rs i and dnew &lt;= dfun r' such that every history satisfying the    *)</c>
+<c>(* step hypotheses with dlt = dnew has strong (C,eps)-canonical             *)</c>
+<c>(* neighbourhoods with parameter rs'.  eps &lt;= eps17, C &gt;= C17(eps) (MT Sec  *)</c>
+<c>(* 15.1.1: C from Cor 9.94 and Thm 12.32).                                 *)</c>
+<c>(* g0, A0 are quantified before C17 and d17 (the cap constant C' of        *)</c>
+<c>(* P2_THM_12_32 depends on g0).                                             *)</c>
+<c>(* With KL's volume clause on C-components                                  *)</c>
+<c>(* (p3_canon_prop concludes p3_canonv_assumption).                          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=61>P3_PROP_17_1_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=62>P3_PROP_17_1_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=39>?</a><v>eps17</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps17</v> <a s=22>/\</a>
+      <a s=11>!</a><v>eps</v> <v>g0</v> <v>A0</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps</v> <a s=22>/\</a> <v>eps</v> <m c=2>&lt;=</m> <v>eps17</v> <a s=22>/\</a> <a s=42>p3_std_initial</a> <v>g0</v> <v>A0</v>
+        <a s=16>==&gt;</a> <a s=39>?</a><v>C17</v> <v>d17</v>. <m c=3>&amp;</m>1 <m c=4>&lt;</m> <v>C17</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>d17</v> <a s=22>/\</a>
+              <a s=11>!</a><v>C</v> <v>hf</v> <v>md</v>.
+                <v>C17</v> <m c=2>&lt;=</m> <v>C</v> <a s=22>/\</a> <a s=40>p3_hfun</a> <v>C</v> <v>hf</v> <a s=22>/\</a> <a s=41>p3_modulus</a> <v>md</v>
+                <a s=16>==&gt;</a> <a s=11>!</a><v>i</v> <v>rs</v> <v>ks</v> <v>ds</v> <v>kappa</v> <v>dfun</v>.
+                      1 <m c=2>&lt;=</m> <v>i</v> <a s=22>/\</a> <v>rs</v> 0 = <v>eps</v> <a s=22>/\</a> <v>ds</v> 0 <m c=2>&lt;=</m> <v>d17</v> <a s=22>/\</a>
+                      <a s=59>p3_seq_upto</a> <v>i</v> <v>rs</v> <a s=22>/\</a> <a s=59>p3_seq_upto</a> <v>i</v> <v>ks</v> <a s=22>/\</a> <a s=59>p3_seq_upto</a> <v>i</v> <v>ds</v> <a s=22>/\</a>
+                      <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>kappa</v> <a s=22>/\</a> <v>kappa</v> <m c=2>&lt;=</m> <v>ks</v> <v>i</v> <a s=22>/\</a>
+                      (<a s=11>!</a><v>r'</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>r'</v> <a s=22>/\</a> <v>r'</v> <m c=2>&lt;=</m> <v>rs</v> <v>i</v> <a s=16>==&gt;</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>dfun</v> <v>r'</v> <a s=22>/\</a> <v>dfun</v> <v>r'</v> <m c=2>&lt;=</m> <v>ds</v> <v>i</v>) <a s=22>/\</a>
+                      <a s=60>p3_noncoll_prop</a> u (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) <v>i</v> (<v>rs</v>,<v>ks</v>,<v>ds</v>) <v>kappa</v> <v>dfun</v>
+                      <a s=16>==&gt;</a> <a s=39>?</a><v>r'</v> <v>dnew</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>r'</v> <a s=22>/\</a> <v>r'</v> <m c=2>&lt;=</m> <v>rs</v> <v>i</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>dnew</v> <a s=22>/\</a>
+                                    <v>dnew</v> <m c=2>&lt;=</m> <v>dfun</v> <v>r'</v> <a s=22>/\</a>
+                                    <a s=63>p3_canon_prop</a> u (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) <v>i</v> (<v>rs</v>,<v>ks</v>,<v>ds</v>) <v>r'</v> <v>dnew</v>`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S4. MT Lemma 15.11 with the surgery operation of Sec 15.4 / Def 15.8      *)</c>
+<c>(* (Thm 11.19, Lemma 11.30, Thm 11.31, Thm 13.2, Lemma 14.11, Thm 4.32):    *)</c>
+<c>(* there are a standard initial metric, a cap modulus, thresholds, and for  *)</c>
+<c>(* (eps,C) the surgery scale function hf, such that a controlled history     *)</c>
+<c>(* whose last slab is singular at its horizon T extends by one event at T    *)</c>
+<c>(* (surgery with control dl(T), scale h(T), caps, Omega_rho retained) and a *)</c>
+<c>(* new slab up to any later bound, keeping the structural invariant.        *)</c>
+<c>(* On the history carrier A + num#num#real^3 (u fixes A), for               *)</c>
+<c>(* histories with the extra invariant p3_extra dl, which it keeps; the cap  *)</c>
+<c>(* cores of the new event are INR(SUC n,i,y).                               *)</c>
+<c>(* The hypothesis rp t &lt;= eps for t &gt;= 0                                    *)</c>
+<c>(* (MT: r_i &lt;= eps, r_0 = eps); without it the surgery scale                *)</c>
+<c>(* hf(dl(T) rp(T), dl(T)) need not be below the h0 of Thm 13.2.             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=64>P3_LEMMA_15_11_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=65>P3_LEMMA_15_11_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=39>?</a><v>g0</v> <v>A0</v> <v>md</v> <v>eps11</v> <v>d11</v>.
+      <a s=42>p3_std_initial</a> <v>g0</v> <v>A0</v> <a s=22>/\</a> <a s=41>p3_modulus</a> <v>md</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps11</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>d11</v> <a s=22>/\</a>
+      <a s=11>!</a><v>eps</v> <v>C</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps</v> <a s=22>/\</a> <v>eps</v> <m c=2>&lt;=</m> <v>eps11</v> <a s=22>/\</a> <m c=3>&amp;</m>1 <m c=4>&lt;</m> <v>C</v>
+        <a s=16>==&gt;</a> <a s=39>?</a><v>hf</v>. <a s=40>p3_hfun</a> <v>C</v> <v>hf</v> <a s=22>/\</a>
+              <a s=11>!</a>rp dl kp (hs:(A<m c=1>+</m>num#num#<a s=7>real</a>^3)rfs_history) Tb.
+                 <a s=6>p3_extra</a> dl hs <a s=22>/\</a>
+                 <a s=66>p3_struct</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (rp,dl) hs <a s=22>/\</a>
+                 <a s=67>rfs_canonical_assumption</a> (<a s=68>rfs_view</a> hs) <v>C</v> <v>eps</v> rp <a s=22>/\</a>
+                 <a s=69>rfs_noncollapsed</a> (<a s=68>rfs_view</a> hs) kp <v>eps</v> <a s=22>/\</a>
+                 (<a s=11>!</a><v>t</v>. <m c=3>&amp;</m>0 <m c=2>&lt;=</m> <v>t</v> <a s=16>==&gt;</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> kp <v>t</v> <a s=22>/\</a> dl <v>t</v> <m c=2>&lt;=</m> <v>d11</v>) <a s=22>/\</a>
+                 (<a s=11>!</a><v>t</v>. <m c=3>&amp;</m>0 <m c=2>&lt;=</m> <v>t</v> <a s=16>==&gt;</a> rp <v>t</v> <m c=2>&lt;=</m> <v>eps</v>) <a s=22>/\</a>
+                 <a s=70>rfs_slab_maximal</a> hs (<a s=15>hs_count</a> hs) <a s=22>/\</a> <a s=52>rfs_horizon</a> hs <m c=4>&lt;</m> Tb
+                 <a s=16>==&gt;</a> <a s=39>?</a><v>hs'</v>. <a s=71>rfs_extends</a> hs <v>hs'</v> <a s=22>/\</a>
+                           <a s=15>hs_count</a> <v>hs'</v> = <a s=72>SUC</a>(<a s=15>hs_count</a> hs) <a s=22>/\</a>
+                           <a s=29>hs_time</a> <v>hs'</v> (<a s=72>SUC</a>(<a s=15>hs_count</a> hs)) = <a s=52>rfs_horizon</a> hs <a s=22>/\</a>
+                           <a s=52>rfs_horizon</a> hs <m c=4>&lt;</m> <a s=52>rfs_horizon</a> <v>hs'</v> <a s=22>/\</a> <a s=52>rfs_horizon</a> <v>hs'</v> <m c=2>&lt;=</m> Tb <a s=22>/\</a>
+                           <a s=66>p3_struct</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (rp,dl) <v>hs'</v> <a s=22>/\</a>
+                           <a s=6>p3_extra</a> dl <v>hs'</v>`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S5. Extension of the last slab by Ricci flow (MT p. 409: Prop 4.12, Thm   *)</c>
+<c>(* 3.11 uniqueness, Thm 4.32): if the last slab is not singular at the      *)</c>
+<c>(* horizon, the history extends with the same events either to the bound Tb *)</c>
+<c>(* or to a later horizon at which its last slab is singular.                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=73>P3_FLOW_EXTENSION_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=74>P3_FLOW_EXTENSION_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=11>!</a><v>C</v> <v>eps</v> <v>hf</v> <v>md</v> <v>g0</v> <v>A0</v> <v>rp</v> <v>dl</v> (<v>hs</v>:(A)rfs_history) <v>Tb</v>.
+       <a s=66>p3_struct</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (<v>rp</v>,<v>dl</v>) <v>hs</v> <a s=22>/\</a>
+       <a s=36>~</a><a s=70>rfs_slab_maximal</a> <v>hs</v> (<a s=15>hs_count</a> <v>hs</v>) <a s=22>/\</a> <a s=52>rfs_horizon</a> <v>hs</v> <m c=4>&lt;</m> <v>Tb</v>
+       <a s=16>==&gt;</a> <a s=39>?</a><v>hs'</v>. <a s=71>rfs_extends</a> <v>hs</v> <v>hs'</v> <a s=22>/\</a> <a s=15>hs_count</a> <v>hs'</v> = <a s=15>hs_count</a> <v>hs</v> <a s=22>/\</a>
+                 <a s=52>rfs_horizon</a> <v>hs</v> <m c=4>&lt;</m> <a s=52>rfs_horizon</a> <v>hs'</v> <a s=22>/\</a> <a s=52>rfs_horizon</a> <v>hs'</v> <m c=2>&lt;=</m> <v>Tb</v> <a s=22>/\</a>
+                 (<a s=52>rfs_horizon</a> <v>hs'</v> = <v>Tb</v> <a s=75>\/</a> <a s=70>rfs_slab_maximal</a> <v>hs'</v> (<a s=15>hs_count</a> <v>hs'</v>)) <a s=22>/\</a>
+                 <a s=66>p3_struct</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (<v>rp</v>,<v>dl</v>) <v>hs'</v>`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S6. MT Lemma 17.12 (surgery times do not accumulate): for fixed initial  *)</c>
+<c>(* data, a time bound Tb and lower bounds on rp, dl and the surgery scale   *)</c>
+<c>(* on [0,Tb), the number of events of a structurally controlled history     *)</c>
+<c>(* with horizon &lt;= Tb is bounded (each sphere surgery removes volume about  *)</c>
+<c>(* h^3 / delta, the volume grows at most like e^(6t), the normalized start  *)</c>
+<c>(* bounds the number of components).  dl &lt;= d1712 (MT: delta_0 &lt; 1/K).     *)</c>
+<c>(* On the history carrier A + num#num#real^3                               *)</c>
+<c>(* (u fixes A), with the hypothesis p3_extra dl hs (its P1, P2 part: plus  *)</c>
+<c>(* halves of the surgery necks discarded and disjoint).                     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=76>P3_LEMMA_17_12_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=77>P3_LEMMA_17_12_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=11>!</a><v>C</v> <v>eps</v> <v>hf</v> <v>md</v> <v>g0</v> <v>A0</v>.
+       <m c=3>&amp;</m>1 <m c=4>&lt;</m> <v>C</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps</v> <a s=22>/\</a> <a s=40>p3_hfun</a> <v>C</v> <v>hf</v> <a s=22>/\</a> <a s=41>p3_modulus</a> <v>md</v> <a s=22>/\</a> <a s=42>p3_std_initial</a> <v>g0</v> <v>A0</v>
+       <a s=16>==&gt;</a> <a s=39>?</a><v>d1712</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>d1712</v> <a s=22>/\</a>
+             <a s=11>!</a><v>top0</v> <v>atlas0</v> <v>g00</v> <v>Tb</v> <v>rmin</v> <v>dmin</v> <v>hmin</v>.
+                <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>rmin</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>dmin</v> <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>hmin</v>
+                <a s=16>==&gt;</a> <a s=39>?</a><v>N</v>. <a s=11>!</a>rp dl (hs:(A<m c=1>+</m>num#num#<a s=7>real</a>^3)rfs_history).
+                          <a s=18>hs_top</a> hs 0 = <v>top0</v> <a s=22>/\</a> <a s=78>hs_atlas</a> hs 0 = <v>atlas0</v> <a s=22>/\</a>
+                          <a s=79>hs_metric</a> hs 0 (<m c=3>&amp;</m>0) = <v>g00</v> <a s=22>/\</a>
+                          <a s=66>p3_struct</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (rp,dl) hs <a s=22>/\</a>
+                          <a s=6>p3_extra</a> dl hs <a s=22>/\</a>
+                          <a s=52>rfs_horizon</a> hs <m c=2>&lt;=</m> <v>Tb</v> <a s=22>/\</a>
+                          (<a s=11>!</a><v>t</v>. <m c=3>&amp;</m>0 <m c=2>&lt;=</m> <v>t</v> <a s=16>==&gt;</a> dl <v>t</v> <m c=2>&lt;=</m> <v>d1712</v>) <a s=22>/\</a>
+                          (<a s=11>!</a><v>t</v>. <m c=3>&amp;</m>0 <m c=2>&lt;=</m> <v>t</v> <a s=22>/\</a> <v>t</v> <m c=4>&lt;</m> <v>Tb</v>
+                               <a s=16>==&gt;</a> <v>rmin</v> <m c=2>&lt;=</m> rp <v>t</v> <a s=22>/\</a> <v>dmin</v> <m c=2>&lt;=</m> dl <v>t</v> <a s=22>/\</a>
+                                   <v>hmin</v> <m c=2>&lt;=</m> <a s=80>p3_hscale</a> <v>hf</v> rp dl <v>t</v>)
+                          <a s=16>==&gt;</a> <a s=15>hs_count</a> hs <m c=2>&lt;=</m> <v>N</v>`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S7. MT Thm 15.9 in continuation form (finite histories; step-function     *)</c>
+<c>(* controls dd &lt;= ds; histories reaching T_1): there are eps1 and, for      *)</c>
+<c>(* eps &lt;= eps1, constants C, hf, md, g0, A0 and for every kappa0 surgery    *)</c>
+<c>(* parameter sequences (rs 0 = eps, ks 0 = kappa0) such that every history  *)</c>
+<c>(* with the invariant extends, keeping the invariant, beyond any time.      *)</c>
+<c>(* On the history carrier A + num#num#real^3 (u fixes A), for               *)</c>
+<c>(* histories with p3_extra (p3_stepf dd), which the extension keeps.        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=81>P3_THM_15_9_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=82>P3_THM_15_9_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=39>?</a><v>eps1</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps1</v> <a s=22>/\</a>
+      <a s=11>!</a><v>eps</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>eps</v> <a s=22>/\</a> <v>eps</v> <m c=2>&lt;=</m> <v>eps1</v>
+        <a s=16>==&gt;</a> <a s=39>?</a><v>C</v> <v>hf</v> <v>md</v> <v>g0</v> <v>A0</v>.
+              <m c=3>&amp;</m>1 <m c=4>&lt;</m> <v>C</v> <a s=22>/\</a> <a s=40>p3_hfun</a> <v>C</v> <v>hf</v> <a s=22>/\</a> <a s=41>p3_modulus</a> <v>md</v> <a s=22>/\</a> <a s=42>p3_std_initial</a> <v>g0</v> <v>A0</v> <a s=22>/\</a>
+              <a s=11>!</a><v>kappa0</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>kappa0</v>
+                <a s=16>==&gt;</a> <a s=39>?</a><v>rs</v> <v>ks</v> <v>ds</v>.
+                      <a s=43>p3_seq_ok</a> <v>rs</v> <a s=22>/\</a> <a s=43>p3_seq_ok</a> <v>ks</v> <a s=22>/\</a> <a s=43>p3_seq_ok</a> <v>ds</v> <a s=22>/\</a>
+                      <v>rs</v> 0 = <v>eps</v> <a s=22>/\</a> <v>ks</v> 0 = <v>kappa0</v> <a s=22>/\</a>
+                      <a s=11>!</a>dd (hs:(A<m c=1>+</m>num#num#<a s=7>real</a>^3)rfs_history).
+                         <a s=43>p3_seq_ok</a> dd <a s=22>/\</a> (<a s=11>!</a><v>j</v>. dd <v>j</v> <m c=2>&lt;=</m> <v>ds</v> <v>j</v>) <a s=22>/\</a>
+                         <a s=6>p3_extra</a> (<a s=56>p3_stepf</a> dd) hs <a s=22>/\</a>
+                         <a s=55>p3_inv</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (<v>rs</v>,<v>ks</v>,dd) hs <a s=22>/\</a>
+                         <a s=53>p3_T</a> 1 <m c=2>&lt;=</m> <a s=52>rfs_horizon</a> hs
+                         <a s=16>==&gt;</a> <a s=11>!</a><v>Tb</v>. <a s=39>?</a><v>hs'</v>. <a s=71>rfs_extends</a> hs <v>hs'</v> <a s=22>/\</a>
+                                        <a s=6>p3_extra</a> (<a s=56>p3_stepf</a> dd) <v>hs'</v> <a s=22>/\</a>
+                                        <a s=55>p3_inv</a> (<v>C</v>,<v>eps</v>,<v>hf</v>,<v>md</v>,<v>g0</v>,<v>A0</v>) (<v>rs</v>,<v>ks</v>,dd) <v>hs'</v> <a s=22>/\</a>
+                                        <v>Tb</v> <m c=2>&lt;=</m> <a s=52>rfs_horizon</a> <v>hs'</v>`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* S8. The Part 4 interface (MT Thm 18.1, simply connected case): for       *)</c>
+<c>(* every closed simply connected Riemannian 3-manifold there is a time Text *)</c>
+<c>(* (MT Sec 18.3.2: from the width of the initial metric) such that every    *)</c>
+<c>(* history with the invariant starting at it whose horizon exceeds Text is  *)</c>
+<c>(* extinct.  Part 4 may use everything in p3_inv (pinching, the caps with   *)</c>
+<c>(* their distance non-increasing collapse maps, the limit metrics).         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=83>P4_EXTINCTION_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=84>P4_EXTINCTION_STATEMENT</d> (u:A-&gt;bool) &lt;=&gt;
+    <a s=11>!</a><v>top</v> <v>atlas</v> <v>g</v>.
+       <a s=44>hausdorff_space</a> <v>top</v> <a s=22>/\</a>
+       <a s=45>smooth_manifold_atlas</a> <v>top</v> (<v>atlas</v>:((A-&gt;bool)#(A-&gt;<a s=7>real</a>^3))-&gt;bool) <a s=22>/\</a>
+       <a s=46>compact_space</a> <v>top</v> <a s=22>/\</a> <a s=36>~</a>(<a s=17>topspace</a> <v>top</v> = {}) <a s=22>/\</a>
+       <a s=47>simply_connected_space</a> <v>top</v> <a s=22>/\</a> <a s=49>riemannian_metric</a> <v>atlas</v> <v>g</v>
+       <a s=16>==&gt;</a> <a s=39>?</a><v>Text</v>. <a s=11>!</a>C eps hf md g0 A0 rs ks dd
+                   (hs:(A<m c=1>+</m>num#num#<a s=7>real</a>^3)rfs_history) iota iota'.
+                 <m c=3>&amp;</m>1 <m c=4>&lt;</m> C <a s=22>/\</a> <m c=3>&amp;</m>0 <m c=4>&lt;</m> eps <a s=22>/\</a> <a s=40>p3_hfun</a> C hf <a s=22>/\</a> <a s=41>p3_modulus</a> md <a s=22>/\</a>
+                 <a s=42>p3_std_initial</a> g0 A0 <a s=22>/\</a>
+                 <a s=55>p3_inv</a> (C,eps,hf,md,g0,A0) (rs,ks,dd) hs <a s=22>/\</a>
+                 <a s=54>rfs_initial</a> (<v>top</v>,<v>atlas</v>) <v>g</v> hs iota iota' <a s=22>/\</a>
+                 <v>Text</v> <m c=4>&lt;</m> <a s=52>rfs_horizon</a> hs
+                 <a s=16>==&gt;</a> <a s=85>rfs_extinct</a> hs`</t>;;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[834,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1004,"pc_rfs_history.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1003,"pc_rfs_geom.ml.html"],[835,"pc_p3_defs.ml.html"],[1103,"poincare_statement.ml.html"],[216,"pc_mfd_maps.ml.html"],[219,"pc_mfd_riem.ml.html"],[838,"pc_p3_inv.ml.html"],[1185,"../../hol-light/nums.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,33,0],[4,575,19],[5,150,27],[3,34,9],[6,1556,379],[7,105,570],[8,49,270],[9,2659,1253],[10,244,70],[7,75,564],[8,274,273],[11,44795,2797],[12,71,50],[10,159,69],[11,89,2667],[12,75,52],[13,117,692],[13,145,698],[13,91,686],[10,98,68],[13,39,680],[12,45,43],[12,81,55],[13,123,694],[12,47,44],[14,121,47],[12,73,51],[7,87,568],[1,397,242],[7,78,565],[1,1767,256],[8,278,274],[9,411,1243],[10,429,74],[3,67,1],[3,68,10],[10,326,71],[15,40,65],[15,53,67],[15,120,76],[15,30,63],[11,8313,2699],[16,79,13],[11,6723,2696],[16,53,11],[17,104,52],[18,38,21],[14,355,62],[18,332,27],[12,312,73],[15,21,60],[12,293,71],[19,155,16],[15,27,62],[3,101,2],[3,102,11],[15,33,64],[19,195,18],[3,129,3],[3,130,12],[19,205,19],[3,162,4],[3,163,13],[19,125,15],[14,403,68],[12,206,65],[14,411,69],[12,262,69],[12,315,74],[20,69,36],[3,190,5],[3,191,14],[10,373,72],[3,212,6],[3,213,15],[12,77,53],[12,79,54],[15,46,66],[3,241,7],[3,242,16],[3,270,8],[3,271,17],[12,301,72]];window.HOLDOC_SETS=[[4,5],[8,9,10],[12,13,14],[30,31],[32,33,34]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

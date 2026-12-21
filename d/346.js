@@ -1,0 +1,1 @@
+HOLDOC.defs(346,[["value","MOI_S30_DISK_CHART_2","","src/pc_moi_s3032_stmt2.ml:21"],["value","MOI_S31_NULL_POLYGON_2","","src/pc_moi_s3032_stmt2.ml:26"],["theorem","MOI_S3S2_DISK_CHART_BRIDGE","|- mk_imp","src/pc_moi_s3032_stmt2.ml:31"],["theorem","MOI_S3S2_NULL_POLYGON_BRIDGE","|- mk_imp","src/pc_moi_s3032_stmt2.ml:39"]]);

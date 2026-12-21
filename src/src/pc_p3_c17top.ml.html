@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_p3_c17top.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_p3_c17top.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_p3_c17top.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (18)</summary><ul class="outline"><li class="k-theorem"><a href="#L21" title="P3H_HOMEO_ID_EQ">P3H_HOMEO_ID_EQ</a></li>
+<li class="k-theorem"><a href="#L40" title="P3H_CLOPEN_COMPONENT">P3H_CLOPEN_COMPONENT</a></li>
+<li class="k-theorem"><a href="#L59" title="P3H_MFD_COMPONENT_OPEN">P3H_MFD_COMPONENT_OPEN</a></li>
+<li class="k-theorem"><a href="#L72" title="P3H_MFD_COMPONENTS_FINITE">P3H_MFD_COMPONENTS_FINITE</a></li>
+<li class="k-theorem"><a href="#L109" title="P3H_CUT_SAME_SUBSPACE">P3H_CUT_SAME_SUBSPACE</a></li>
+<li class="k-theorem"><a href="#L133" title="P3H_CORES_SUBSET_CAPS">P3H_CORES_SUBSET_CAPS</a></li>
+<li class="k-theorem"><a href="#L142" title="P3H_CUT_NEAR_SPHERE">P3H_CUT_NEAR_SPHERE</a></li>
+<li class="k-theorem"><a href="#L173" title="P3H_CUT_CAPFREE_COMPONENT">P3H_CUT_CAPFREE_COMPONENT</a></li>
+<li class="k-theorem"><a href="#L312" title="P3H_PARAM_IMAGE_CONNECTED">P3H_PARAM_IMAGE_CONNECTED</a></li>
+<li class="k-theorem"><a href="#L325" title="P3H_COMPONENT_EQ_OF">P3H_COMPONENT_EQ_OF</a></li>
+<li class="k-theorem"><a href="#L332" title="P3H_COMPONENT_CAP_POINT">P3H_COMPONENT_CAP_POINT</a></li>
+<li class="k-theorem"><a href="#L348" title="P3H_CUT_COMPONENTS_CARD">P3H_CUT_COMPONENTS_CARD</a></li>
+<li class="k-theorem"><a href="#L438" title="P3H_CLOPEN_COMPLEMENT_COMPONENTS">P3H_CLOPEN_COMPLEMENT_COMPONENTS</a></li>
+<li class="k-theorem"><a href="#L494" title="P3H_EVENT_COMPONENTS">P3H_EVENT_COMPONENTS</a></li>
+<li class="k-theorem"><a href="#L599" title="P3H_HIST_COMPONENTS_COUNT">P3H_HIST_COMPONENTS_COUNT</a></li>
+<li class="k-theorem"><a href="#L664" title="P3H_CUT_CORES_SPLIT">P3H_CUT_CORES_SPLIT</a></li>
+<li class="k-theorem"><a href="#L672" title="P3H_DECOMP_SETS">P3H_DECOMP_SETS</a></li>
+<li class="k-theorem"><a href="#L680" title="P3H_EVENT_STAGE_DECOMP">P3H_EVENT_STAGE_DECOMP</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_rfs_history.ml.html">src/pc_rfs_history.ml</a></li><li><a href="pc_mfd_diff.ml.html">src/pc_mfd_diff.ml</a></li></ul></details>
+<details><summary>Loaded by (4)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_p3_c172b.ml.html">src/pc_p3_c172b.ml</a></li><li><a href="pc_p3_c17curv.ml.html">src/pc_p3_c17curv.ml</a></li><li><a href="pc_p3_c17vol.ml.html">src/pc_p3_c17vol.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="786"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Unit pc_p3_c17top: topology of the events of a history,                 *)</c>
+<c>(* for MT Lemma 17.12 (the count of components through surgery, MT p. 410: *)</c>
+<c>(* #components &lt;= N0 + S(t) - D(t)).  A component of the cut-and-capped    *)</c>
+<c>(* manifold Z that meets no cap chart is a component of the old stage X;   *)</c>
+<c>(* hence #components(Z) &lt;= #components(X) + 2 #necks, and the new stage    *)</c>
+<c>(* Y = Z minus the clopen discarded part D has #components(Z) minus the    *)</c>
+<c>(* number of discarded components.                                         *)</c>
+<c>(*                                                                         *)</c>
+<c>(* Generic point-set lemmas.                                                *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_rfs_history.ml.html"><g>"src/pc_rfs_history.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_mfd_diff.ml.html"><g>"src/pc_mfd_diff.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* An identity homeomorphism identifies the two topologies. *)</c>
+
+<k>let</k> <d s=3>P3H_HOMEO_ID_EQ</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top1</v> <v>top2</v>:A topology.
+        <a s=6>homeomorphic_maps</a> (<v>top1</v>,<v>top2</v>) ((\<v>x</v>. <v>x</v>),(\<v>x</v>. <v>x</v>)) <a s=7>==&gt;</a> <v>top1</v> = <v>top2</v>`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=12>homeomorphic_maps</a>; <a s=13>continuous_map</a>] <a s=10>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=16>topspace</a> top1 = <a s=16>topspace</a> (top2:A topology)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=19>ASM</a> <a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=22>TOPOLOGY_EQ</a>] <a s=10>THEN</a> <a s=23>X_GEN_TAC</a> <t>`u:A-&gt;bool`</t> <a s=10>THEN</a> <a s=24>EQ_TAC</a> <a s=10>THEN</a> <a s=25>DISCH_TAC</a> <a s=18>THENL</a>
+   [<a s=15>SUBGOAL_THEN</a> <t>`{x | x <a s=26>IN</a> <a s=16>topspace</a> top2 <a s=27>/\</a> (x:A) <a s=26>IN</a> u} = u`</t> (<k>fun</k> th -&gt;
+      <a s=28>ASM_MESON_TAC</a>[<a href="#L29">th</a>]) <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top1:A topology`</t>; <t>`u:A-&gt;bool`</t>] <a s=31>OPEN_IN_SUBSET</a>) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=19>ASM</a> <a s=20>SET_TAC</a>[];
+    <a s=15>SUBGOAL_THEN</a> <t>`{x | x <a s=26>IN</a> <a s=16>topspace</a> top1 <a s=27>/\</a> (x:A) <a s=26>IN</a> u} = u`</t> (<k>fun</k> th -&gt;
+      <a s=28>ASM_MESON_TAC</a>[<a href="#L33">th</a>]) <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top2:A topology`</t>; <t>`u:A-&gt;bool`</t>] <a s=31>OPEN_IN_SUBSET</a>) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=19>ASM</a> <a s=20>SET_TAC</a>[]]);;
+
+<c>(* A nonempty connected clopen set is a connected component. *)</c>
+
+<k>let</k> <d s=33>P3H_CLOPEN_COMPONENT</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> <v>c</v>:A-&gt;bool.
+        <a s=34>connected_in</a> <v>top</v> <v>c</v> <a s=27>/\</a> open_in <v>top</v> <v>c</v> <a s=27>/\</a> <a s=35>closed_in</a> <v>top</v> <v>c</v> <a s=27>/\</a> <a s=36>~</a>(<v>c</v> = {})
+        <a s=7>==&gt;</a> <v>c</v> <a s=26>IN</a> <a s=37>connected_components_of</a> <v>top</v>`</t>,
+  <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=38>FIRST_X_ASSUM</a>(<a s=39>X_CHOOSE_TAC</a> <t>`x:A`</t> <a s=40>o</a> <a s=41>GEN_REWRITE_RULE</a> <a s=42>I</a> [<a s=43>GSYM</a> <a s=44>MEMBER_NOT_EMPTY</a>]) <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=45>connected_components_of</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`x:A`</t> <a s=10>THEN</a>
+  <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+   [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top:A topology`</t>; <t>`c:A-&gt;bool`</t>] <a s=31>OPEN_IN_SUBSET</a>) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=19>ASM</a> <a s=20>SET_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=49>CONV_TAC</a> <a s=50>SYM_CONV</a> <a s=10>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=52>CONNECTED_COMPONENT_OF_UNIQUE</a> <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=23>X_GEN_TAC</a> <t>`d:A-&gt;bool`</t> <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top:A topology`</t>; <t>`d:A-&gt;bool`</t>; <t>`c:A-&gt;bool`</t>]
+                <a s=53>CONNECTED_IN_CLOPEN_CASES</a>) <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=19>ASM</a> <a s=20>SET_TAC</a>[]);;
+
+<c>(* Components of a smooth manifold are open. *)</c>
+
+<k>let</k> <d s=54>P3H_MFD_COMPONENT_OPEN</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>top (atlas:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^N))-&gt;bool) c.
+        <a s=56>smooth_manifold_atlas</a> top atlas <a s=27>/\</a> c <a s=26>IN</a> <a s=37>connected_components_of</a> top
+        <a s=7>==&gt;</a> open_in top c`</t>,
+  <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=57>OPEN_IN_CONNECTED_COMPONENTS_OF_LOCALLY_CONNECTED_SPACE</a> <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=58>LOCALLY_PATH_CONNECTED_IMP_LOCALLY_CONNECTED_SPACE</a> <a s=10>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=59>GEO_MANIFOLD_LOCALLY_PATH_CONNECTED</a> <a s=10>THEN</a>
+  <a s=47>EXISTS_TAC</a> <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^N))-&gt;bool`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* A compact smooth manifold has finitely many components. *)</c>
+
+<k>let</k> <d s=60>P3H_MFD_COMPONENTS_FINITE</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>top (atlas:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^N))-&gt;bool).
+        <a s=56>smooth_manifold_atlas</a> top atlas <a s=27>/\</a> <a s=61>compact_space</a> top
+        <a s=7>==&gt;</a> <a s=62>FINITE</a>(<a s=37>connected_components_of</a> top)`</t>,
+  <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=63>FIRST_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=41>GEN_REWRITE_RULE</a> <a s=42>I</a> [<a s=64>compact_space</a>]) <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=65>compact_in</a>; <a s=66>SUBSET_REFL</a>] <a s=10>THEN</a>
+  <a s=67>DISCH_THEN</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`<a s=37>connected_components_of</a> (top:A topology)`</t>) <a s=10>THEN</a>
+  <a s=69>ANTS_TAC</a> <a s=18>THENL</a>
+   [<a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=28>ASM_MESON_TAC</a>[<a s=54>P3H_MFD_COMPONENT_OPEN</a>];
+      <a s=11>REWRITE_TAC</a>[<a s=70>UNIONS_CONNECTED_COMPONENTS_OF</a>; <a s=66>SUBSET_REFL</a>]];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`f:(A-&gt;bool)-&gt;bool`</t> <a s=72>STRIP_ASSUME_TAC</a>) <a s=10>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=73>FINITE_SUBSET</a> <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`f:(A-&gt;bool)-&gt;bool`</t> <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>] <a s=10>THEN</a> <a s=23>X_GEN_TAC</a> <t>`c:A-&gt;bool`</t> <a s=10>THEN</a>
+  <a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=75>?</a><v>x</v>:A. <v>x</v> <a s=26>IN</a> c`</t> <a s=72>STRIP_ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=28>ASM_MESON_TAC</a>[<a s=76>NONEMPTY_CONNECTED_COMPONENTS_OF</a>; <a s=44>MEMBER_NOT_EMPTY</a>]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`(x:A) <a s=26>IN</a> <a s=77>UNIONS</a> f`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+   [<a s=38>FIRST_X_ASSUM</a>(<a s=51>MATCH_MP_TAC</a> <a s=40>o</a> <a s=78>REWRITE_RULE</a>[<a s=74>SUBSET</a>]) <a s=10>THEN</a>
+    <a s=28>ASM_MESON_TAC</a>[<a s=79>CONNECTED_COMPONENTS_OF_SUBSET</a>; <a s=74>SUBSET</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=80>IN_UNIONS</a>] <a s=10>THEN</a> <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`d:A-&gt;bool`</t> <a s=72>STRIP_ASSUME_TAC</a>) <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`(c:A-&gt;bool) = d`</t> (<k>fun</k> th -&gt; <a s=28>ASM_MESON_TAC</a>[<a href="#L96">th</a>]) <a s=10>THEN</a>
+  <a s=81>ASM_SMT_TAC</a>[<a s=82>CONNECTED_COMPONENTS_OF_OVERLAP</a>; <a s=74>SUBSET</a>; <a s=44>MEMBER_NOT_EMPTY</a>;
+                <a s=83>IN_INTER</a>]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* Components of a cut-and-capped manifold.  With the identity              *)</c>
+<c>(* maps of rfs_event_ok, the old stage minus the cut spheres and the new    *)</c>
+<c>(* manifold minus the cap cores are the same open subspace, so a component *)</c>
+<c>(* of Z that meets no cap chart image cp i (ball 2), cm i (ball 2) is clopen *)</c>
+<c>(* and connected in X: a point of a cut sphere in its closure would put a   *)</c>
+<c>(* nearby neck point, i.e. a cap chart point, into it.                      *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=84>P3H_CUT_SAME_SUBSPACE</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>topX atlasX topZ (atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool) J e cp cm.
+        <a s=85>mfd_cut_cap</a> topX atlasX topZ atlasZ J e cp cm (\<v>x</v>. <v>x</v>) (\<v>x</v>. <v>x</v>)
+        <a s=7>==&gt;</a> open_in topX (<a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J e) <a s=27>/\</a>
+            open_in topZ (<a s=16>topspace</a> topZ <a s=86>DIFF</a> <a s=88>mfd_cut_cores</a> J cp cm) <a s=27>/\</a>
+            <a s=16>topspace</a> topZ <a s=86>DIFF</a> <a s=88>mfd_cut_cores</a> J cp cm =
+            <a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J e <a s=27>/\</a>
+            <a s=89>subtopology</a> topZ (<a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J e) =
+            <a s=89>subtopology</a> topX (<a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J e)`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=90>mfd_cut_cap</a>; <a s=91>mfd_diffeo</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=89>subtopology</a> topX (<a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J (e:num-&gt;<a s=55>real</a>^3-&gt;A)) =
+    <a s=89>subtopology</a> topZ (<a s=16>topspace</a> topZ <a s=86>DIFF</a> <a s=88>mfd_cut_cores</a> J cp cm)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=3>P3H_HOMEO_ID_EQ</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=16>topspace</a> topZ <a s=86>DIFF</a> <a s=88>mfd_cut_cores</a> J cp cm =
+    <a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J (e:num-&gt;<a s=55>real</a>^3-&gt;A)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=92>AP_TERM</a> <t>`<a s=16>topspace</a>:A topology-&gt;A-&gt;bool`</t>) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=93>TOPSPACE_SUBTOPOLOGY</a>] <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=28>ASM_MESON_TAC</a>[]);;
+
+<k>let</k> <d s=94>P3H_CORES_SUBSET_CAPS</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>J</v> (<v>cp</v>:num-&gt;<a s=55>real</a>^3-&gt;A) <v>cm</v>.
+        <a s=88>mfd_cut_cores</a> <v>J</v> <v>cp</v> <v>cm</v> <a s=95>SUBSET</a>
+        <a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<v>cp</v> i) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2)) <a s=101>UNION</a> <a s=96>IMAGE</a> (<v>cm</v> i) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2)) |
+                i <a s=26>IN</a> <v>J</v>}`</t>,
+  <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=102>IN_MFD_CUT_CORES</a>; <a s=103>UNIONS_GSPEC</a>; <a s=46>IN_ELIM_THM</a>; <a s=104>IN_UNION</a>; <a s=105>IN_IMAGE</a>;
+              <a s=106>IN_BALL_0</a>] <a s=10>THEN</a>
+  <a s=107>MESON_TAC</a>[<m c=1>REAL_ARITH</m> <t>`x <m c=2>&lt;=</m> <m c=0>&amp;</m>1 <a s=7>==&gt;</a> x <m c=3>&lt;</m> <m c=0>&amp;</m>2`</t>]);;
+
+<k>let</k> <d s=117>P3H_CUT_NEAR_SPHERE</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>topX atlasX topZ (atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool) J e cp cm i y.
+        <a s=85>mfd_cut_cap</a> topX atlasX topZ atlasZ J e cp cm (\<v>x</v>. <v>x</v>) (\<v>x</v>. <v>x</v>) <a s=27>/\</a>
+        i <a s=26>IN</a> J <a s=27>/\</a> y <a s=26>IN</a> <a s=118>annulus</a> (<m c=0>&amp;</m>1 <m c=4>/</m> <m c=0>&amp;</m>2) (<m c=0>&amp;</m>2) <a s=27>/\</a> <a s=36>~</a>(<a s=121>norm</a> y = <m c=0>&amp;</m>1)
+        <a s=7>==&gt;</a> e i y <a s=26>IN</a> <a s=96>IMAGE</a> (cp i) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2)) <a s=122>\/</a>
+            e i y <a s=26>IN</a> <a s=96>IMAGE</a> (cm i) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=90>mfd_cut_cap</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=123>RULE_ASSUM_TAC</a> <a s=124>BETA_RULE</a> <a s=10>THEN</a>
+  <a s=125>UNDISCH_TAC</a> <t>`(y:<a s=55>real</a>^3) <a s=26>IN</a> <a s=118>annulus</a> (<m c=0>&amp;</m>1 <m c=4>/</m> <m c=0>&amp;</m>2) (<m c=0>&amp;</m>2)`</t> <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=126>annulus</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=127>ASM_CASES_TAC</a> <t>`<m c=0>&amp;</m>1 <m c=3>&lt;</m> <a s=121>norm</a>(y:<a s=55>real</a>^3)`</t> <a s=18>THENL</a>
+   [<a s=128>DISJ1_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=105>IN_IMAGE</a>] <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`y:<a s=55>real</a>^3`</t> <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a> [<a s=21>ALL_TAC</a>; <a s=11>REWRITE_TAC</a>[<a s=106>IN_BALL_0</a>] <a s=10>THEN</a> <a s=129>ASM_REAL_ARITH_TAC</a>] <a s=10>THEN</a>
+    <a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=130>SPECL</a> [<t>`i:num`</t>; <t>`y:<a s=55>real</a>^3`</t>] <a s=40>o</a>
+      <a s=131>check</a> (<k>fun</k> th -&gt; <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=118>annulus</a> (<m c=0>&amp;</m>1) (<m c=0>&amp;</m>2):<a s=55>real</a>^3-&gt;bool`</t>)) (<a s=134>concl</a> <a href="#L156">th</a>))) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[<a s=126>annulus</a>; <a s=46>IN_ELIM_THM</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=135>DISJ2_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=105>IN_IMAGE</a>] <a s=10>THEN</a>
+  <a s=47>EXISTS_TAC</a> <t>`<a s=136>inv</a>(<a s=121>norm</a>(y:<a s=55>real</a>^3) <m c=5>pow</m> 2) <a s=140>%</a> y`</t> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<m c=0>&amp;</m>0 <m c=3>&lt;</m> <a s=121>norm</a>(y:<a s=55>real</a>^3) <a s=27>/\</a> <a s=121>norm</a> y <m c=3>&lt;</m> <m c=0>&amp;</m>1`</t> <a s=72>STRIP_ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=129>ASM_REAL_ARITH_TAC</a>; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+   [<a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=130>SPECL</a> [<t>`i:num`</t>; <t>`y:<a s=55>real</a>^3`</t>] <a s=40>o</a>
+      <a s=131>check</a> (<k>fun</k> th -&gt; <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=118>annulus</a> (<m c=0>&amp;</m>1 <m c=4>/</m> <m c=0>&amp;</m>2) (<m c=0>&amp;</m>1):<a s=55>real</a>^3-&gt;bool`</t>)) (<a s=134>concl</a> <a href="#L165">th</a>))) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=126>annulus</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=106>IN_BALL_0</a>; <a s=142>NORM_MUL</a>; <a s=143>REAL_ABS_INV</a>; <a s=144>REAL_ABS_POW</a>; <a s=145>REAL_ABS_NORM</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=136>inv</a>(<a s=121>norm</a>(y:<a s=55>real</a>^3) <m c=5>pow</m> 2) <m c=6>*</m> <a s=121>norm</a> y = <a s=136>inv</a>(<a s=121>norm</a> y)`</t> <a s=149>SUBST1_TAC</a> <a s=18>THENL</a>
+   [<a s=125>UNDISCH_TAC</a> <t>`<m c=0>&amp;</m>0 <m c=3>&lt;</m> <a s=121>norm</a>(y:<a s=55>real</a>^3)`</t> <a s=10>THEN</a> <a s=49>CONV_TAC</a> <a s=150>REAL_FIELD</a>; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=151>REAL_LT_LINV</a> <a s=10>THEN</a> <a s=129>ASM_REAL_ARITH_TAC</a>);;
+
+<k>let</k> <d s=152>P3H_CUT_CAPFREE_COMPONENT</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>topX atlasX topZ (atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool) J e cp cm C.
+        <a s=85>mfd_cut_cap</a> topX atlasX topZ atlasZ J e cp cm (\<v>x</v>. <v>x</v>) (\<v>x</v>. <v>x</v>) <a s=27>/\</a>
+        <a s=56>smooth_manifold_atlas</a> topZ atlasZ <a s=27>/\</a>
+        C <a s=26>IN</a> <a s=37>connected_components_of</a> topZ <a s=27>/\</a>
+        (<a s=5>!</a><v>i</v>. <v>i</v> <a s=26>IN</a> J <a s=7>==&gt;</a> <a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> (cp <v>i</v>) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))) <a s=27>/\</a>
+                        <a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> (cm <v>i</v>) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))))
+        <a s=7>==&gt;</a> C <a s=26>IN</a> <a s=37>connected_components_of</a> topX`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a>
+  <a s=67>DISCH_THEN</a>(<a s=154>CONJUNCTS_THEN2</a> (<a s=155>LABEL_TAC</a> <g>"cut"</g>) (<a s=154>CONJUNCTS_THEN2</a> (<a s=155>LABEL_TAC</a> <g>"smz"</g>)
+    (<a s=154>CONJUNCTS_THEN2</a> (<a s=155>LABEL_TAC</a> <g>"comp"</g>) (<a s=155>LABEL_TAC</a> <g>"dj"</g>)))) <a s=10>THEN</a>
+  <a s=156>USE_THEN</a> <g>"cut"</g> (<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=157>CONJUNCTS</a>(<a s=124>BETA_RULE</a>(<a s=78>REWRITE_RULE</a>[<a s=90>mfd_cut_cap</a>] <a href="#L184">th</a>)) <k>in</k>
+    <a s=155>LABEL_TAC</a> <g>"nk"</g> (<a s=158>el</a> 1 <a href="#L185">cs</a>) <a s=10>THEN</a> <a s=155>LABEL_TAC</a> <g>"cpx"</g> (<a s=158>el</a> 5 <a href="#L185">cs</a>) <a s=10>THEN</a>
+    <a s=155>LABEL_TAC</a> <g>"cmx"</g> (<a s=158>el</a> 6 <a href="#L185">cs</a>)) <a s=10>THEN</a>
+  <a s=156>USE_THEN</a> <g>"cut"</g> (<a s=29>MP_TAC</a> <a s=40>o</a> <a s=159>MATCH_MP</a> <a s=84>P3H_CUT_SAME_SUBSPACE</a>) <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a> <t>`W = <a s=16>topspace</a> topX <a s=86>DIFF</a> <a s=87>mfd_cut_spheres</a> J (e:num-&gt;<a s=55>real</a>^3-&gt;A)`</t> <a s=10>THEN</a>
+  <a s=161>POP_ASSUM</a>(<a s=155>LABEL_TAC</a> <g>"Wdef"</g>) <a s=10>THEN</a>
+  <a s=67>DISCH_THEN</a>(<a s=154>CONJUNCTS_THEN2</a> (<a s=155>LABEL_TAC</a> <g>"Wo"</g>) (<a s=154>CONJUNCTS_THEN2</a> (<a s=155>LABEL_TAC</a> <g>"Wzo"</g>)
+    (<a s=154>CONJUNCTS_THEN2</a> (<a s=155>LABEL_TAC</a> <g>"Weq"</g>) (<a s=155>LABEL_TAC</a> <g>"seq0"</g>)))) <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=89>subtopology</a> topX W = <a s=89>subtopology</a> topZ (W:A-&gt;bool)`</t> (<a s=155>LABEL_TAC</a> <g>"seq"</g>) <a s=18>THENL</a>
+   [<a s=156>USE_THEN</a> <g>"seq0"</g> (<a s=162>ACCEPT_TAC</a> <a s=40>o</a> <a s=163>SYM</a>); <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> topZ`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=79>CONNECTED_COMPONENTS_OF_SUBSET</a> <a s=10>THEN</a> <a s=156>USE_THEN</a> <g>"comp"</g> <a s=162>ACCEPT_TAC</a>;
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=153>DISJOINT</a> (C:A-&gt;bool) (<a s=88>mfd_cut_cores</a> J cp cm)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`J:num-&gt;bool`</t>; <t>`cp:num-&gt;<a s=55>real</a>^3-&gt;A`</t>; <t>`cm:num-&gt;<a s=55>real</a>^3-&gt;A`</t>]
+                  <a s=94>P3H_CORES_SUBSET_CAPS</a>) <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"dj"</g> <a s=29>MP_TAC</a> <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=164>DISJOINT</a>; <a s=165>EXTENSION</a>; <a s=83>IN_INTER</a>; <a s=166>NOT_IN_EMPTY</a>; <a s=74>SUBSET</a>; <a s=103>UNIONS_GSPEC</a>;
+                <a s=46>IN_ELIM_THM</a>; <a s=104>IN_UNION</a>] <a s=10>THEN</a>
+    <a s=107>MESON_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> W`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=156>USE_THEN</a> <g>"Weq"</g> (<a s=149>SUBST1_TAC</a> <a s=40>o</a> <a s=163>SYM</a>) <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> topZ`</t> <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`<a s=153>DISJOINT</a> (C:A-&gt;bool) (<a s=88>mfd_cut_cores</a> J cp cm)`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`(W:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> topX`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=156>USE_THEN</a> <g>"Wdef"</g> (<a s=149>SUBST1_TAC</a> <a s=40>o</a> <a s=163>SYM</a>) <a s=10>THEN</a> <a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=34>connected_in</a> topX (C:A-&gt;bool)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topZ:A topology`</t>; <t>`C:A-&gt;bool`</t>]
+                  <a s=167>CONNECTED_IN_CONNECTED_COMPONENTS_OF</a>) <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"comp"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L216">th</a>]) <a s=10>THEN</a> <a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`<a s=34>connected_in</a> (<a s=89>subtopology</a> topZ W) (C:A-&gt;bool)`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+     [<a s=32>ASM_REWRITE_TAC</a>[<a s=168>CONNECTED_IN_SUBTOPOLOGY</a>]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"seq"</g> (<a s=149>SUBST1_TAC</a> <a s=40>o</a> <a s=163>SYM</a>) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=168>CONNECTED_IN_SUBTOPOLOGY</a>] <a s=10>THEN</a> <a s=169>SIMP_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`open_in topX (C:A-&gt;bool)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topZ:A topology`</t>; <t>`atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>;
+                   <t>`C:A-&gt;bool`</t>] <a s=54>P3H_MFD_COMPONENT_OPEN</a>) <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"smz"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L225">th</a>]) <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"comp"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L226">th</a>]) <a s=10>THEN</a> <a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a> <a s=170>OPEN_IN_TRANS_FULL</a> <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`W:A-&gt;bool`</t> <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"Wo"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L228">th</a>]) <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`(C:A-&gt;bool) = W <a s=171>INTER</a> C`</t> <a s=149>SUBST1_TAC</a> <a s=18>THENL</a>
+     [<a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> W`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"seq"</g> <a s=149>SUBST1_TAC</a> <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a> <a s=172>OPEN_IN_SUBTOPOLOGY_INTER_OPEN</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=35>closed_in</a> topX (C:A-&gt;bool)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=15>SUBGOAL_THEN</a> <t>`<a s=35>closed_in</a> (<a s=89>subtopology</a> topX W) (C:A-&gt;bool)`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+     [<a s=15>SUBGOAL_THEN</a> <t>`(C:A-&gt;bool) = W <a s=171>INTER</a> C`</t> <a s=149>SUBST1_TAC</a> <a s=18>THENL</a>
+       [<a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> W`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+      <a s=156>USE_THEN</a> <g>"seq"</g> <a s=149>SUBST1_TAC</a> <a s=10>THEN</a>
+      <a s=51>MATCH_MP_TAC</a> <a s=173>CLOSED_IN_SUBTOPOLOGY_INTER_CLOSED</a> <a s=10>THEN</a>
+      <a s=51>MATCH_MP_TAC</a> <a s=174>CLOSED_IN_CONNECTED_COMPONENTS_OF</a> <a s=10>THEN</a> <a s=156>USE_THEN</a> <g>"comp"</g> <a s=162>ACCEPT_TAC</a>;
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=175>CLOSED_IN_SUBTOPOLOGY</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`K:A-&gt;bool`</t> <a s=72>STRIP_ASSUME_TAC</a>) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=43>GSYM</a> <a s=176>CLOSURE_OF_SUBSET_EQ</a>] <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=51>MATCH_MP_TAC</a> <a s=177>SUBSET_TRANS</a> <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`W:A-&gt;bool`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>] <a s=10>THEN</a> <a s=23>X_GEN_TAC</a> <t>`p:A`</t> <a s=10>THEN</a> <a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`(p:A) <a s=26>IN</a> K`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+     [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topX:A topology`</t>; <t>`C:A-&gt;bool`</t>; <t>`K:A-&gt;bool`</t>] <a s=178>CLOSURE_OF_MONO</a>) <a s=10>THEN</a>
+      <a s=69>ANTS_TAC</a> <a s=18>THENL</a> [<a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) = K <a s=171>INTER</a> W`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+      <a s=169>SIMP_TAC</a>[<a s=179>CLOSURE_OF_CLOSED_IN</a>; <a s=180>ASSUME</a> <t>`<a s=35>closed_in</a> topX (K:A-&gt;bool)`</t>] <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(p:A) <a s=26>IN</a> topX <a s=181>closure_of</a> C`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=127>ASM_CASES_TAC</a> <t>`(p:A) <a s=26>IN</a> W`</t> <a s=18>THENL</a>
+     [<a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) = K <a s=171>INTER</a> W`</t> <a s=10>THEN</a> <a s=125>UNDISCH_TAC</a> <t>`(p:A) <a s=26>IN</a> K`</t> <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(p:A) <a s=26>IN</a> W`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`(p:A) <a s=26>IN</a> <a s=87>mfd_cut_spheres</a> J e`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+     [<a s=125>UNDISCH_TAC</a> <t>`<a s=36>~</a>((p:A) <a s=26>IN</a> W)`</t> <a s=10>THEN</a> <a s=156>USE_THEN</a> <g>"Wdef"</g> (<a s=149>SUBST1_TAC</a> <a s=40>o</a> <a s=163>SYM</a>) <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(p:A) <a s=26>IN</a> topX <a s=181>closure_of</a> C`</t> <a s=10>THEN</a>
+      <a s=11>REWRITE_TAC</a>[<a s=182>IN_CLOSURE_OF</a>] <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=183>IN_MFD_CUT_SPHERES</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`i:num`</t> (<a s=71>X_CHOOSE_THEN</a> <t>`x0:<a s=55>real</a>^3`</t> <a s=72>STRIP_ASSUME_TAC</a>)) <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`<a s=184>mfd_neck_chart</a> topX atlasX ((e:num-&gt;<a s=55>real</a>^3-&gt;A) i)`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+     [<a s=156>USE_THEN</a> <g>"nk"</g> (<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`i:num`</t>) <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=185>mfd_neck_chart</a>; <a s=186>mfd_param</a>; <a s=91>mfd_diffeo</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`e':A-&gt;<a s=55>real</a>^3`</t> <a s=72>STRIP_ASSUME_TAC</a>) <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`(p:A) <a s=26>IN</a> topX <a s=181>closure_of</a> C`</t> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=182>IN_CLOSURE_OF</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`<a s=96>IMAGE</a> ((e:num-&gt;<a s=55>real</a>^3-&gt;A) i) (<a s=118>annulus</a> (<m c=0>&amp;</m>1 <m c=4>/</m> <m c=0>&amp;</m>2) (<m c=0>&amp;</m>2))`</t> <a s=40>o</a>
+               <a s=187>CONJUNCT2</a>) <a s=10>THEN</a>
+    <a s=69>ANTS_TAC</a> <a s=18>THENL</a>
+     [<a s=32>ASM_REWRITE_TAC</a>[<a s=105>IN_IMAGE</a>] <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`x0:<a s=55>real</a>^3`</t> <a s=10>THEN</a>
+      <a s=32>ASM_REWRITE_TAC</a>[<a s=126>annulus</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <m c=7>REAL_ARITH_TAC</m>;
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`q:A`</t> <a s=72>STRIP_ASSUME_TAC</a>) <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`(q:A) <a s=26>IN</a> <a s=96>IMAGE</a> ((e:num-&gt;<a s=55>real</a>^3-&gt;A) i) (<a s=118>annulus</a> (<m c=0>&amp;</m>1 <m c=4>/</m> <m c=0>&amp;</m>2) (<m c=0>&amp;</m>2))`</t> <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=105>IN_IMAGE</a>; <a s=126>annulus</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=71>X_CHOOSE_THEN</a> <t>`y:<a s=55>real</a>^3`</t> <a s=72>STRIP_ASSUME_TAC</a>) <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"dj"</g> (<k>fun</k> th -&gt; <a s=29>MP_TAC</a>(<a s=190>MP</a> (<a s=68>SPEC</a> <t>`i:num`</t> <a href="#L281">th</a>) (<a s=180>ASSUME</a> <t>`(i:num) <a s=26>IN</a> J`</t>))) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=164>DISJOINT</a>; <a s=165>EXTENSION</a>; <a s=83>IN_INTER</a>; <a s=166>NOT_IN_EMPTY</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=154>CONJUNCTS_THEN2</a> (<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`q:A`</t>) (<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`q:A`</t>)) <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topX:A topology`</t>; <t>`atlasX:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>;
+                   <t>`topZ:A topology`</t>; <t>`atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>;
+                   <t>`J:num-&gt;bool`</t>; <t>`e:num-&gt;<a s=55>real</a>^3-&gt;A`</t>; <t>`cp:num-&gt;<a s=55>real</a>^3-&gt;A`</t>;
+                   <t>`cm:num-&gt;<a s=55>real</a>^3-&gt;A`</t>; <t>`i:num`</t>; <t>`y:<a s=55>real</a>^3`</t>] <a s=117>P3H_CUT_NEAR_SPHERE</a>) <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"cut"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L288">th</a>]) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=126>annulus</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`<a s=36>~</a>(<a s=121>norm</a>(y:<a s=55>real</a>^3) = <m c=0>&amp;</m>1)`</t> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L290">th</a>]) <a s=18>THENL</a>
+     [<a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+      <a s=15>SUBGOAL_THEN</a> <t>`(q:A) <a s=26>IN</a> <a s=87>mfd_cut_spheres</a> J e`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+       [<a s=11>REWRITE_TAC</a>[<a s=183>IN_MFD_CUT_SPHERES</a>] <a s=10>THEN</a>
+        <a s=191>MAP_EVERY</a> <a s=47>EXISTS_TAC</a> [<t>`i:num`</t>; <t>`y:<a s=55>real</a>^3`</t>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+        <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> W`</t> <a s=10>THEN</a> <a s=156>USE_THEN</a> <g>"Wdef"</g> (<a s=149>SUBST1_TAC</a> <a s=40>o</a> <a s=163>SYM</a>) <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(q:A) <a s=26>IN</a> C`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=69>ANTS_TAC</a> <a s=18>THENL</a> [<a s=32>ASM_REWRITE_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`(q:A) <a s=26>IN</a> C`</t> <a s=10>THEN</a> <a s=125>UNDISCH_TAC</a> <t>`(q:A) = e (i:num) (y:<a s=55>real</a>^3)`</t> <a s=10>THEN</a>
+    <a s=107>MESON_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=33>P3H_CLOPEN_COMPONENT</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+  <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topZ:A topology`</t>; <t>`C:A-&gt;bool`</t>] <a s=76>NONEMPTY_CONNECTED_COMPONENTS_OF</a>) <a s=10>THEN</a>
+  <a s=156>USE_THEN</a> <g>"comp"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L305">th</a>]));;
+
+<c>(* ========================================================================= *)</c>
+<c>(* Counting components.  #comp(Z) &lt;= #comp(X) + 2 #necks; the               *)</c>
+<c>(* complement of a clopen set keeps exactly the components disjoint from it. *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=192>P3H_PARAM_IMAGE_CONNECTED</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>top (atlas:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^N))-&gt;bool) s (e:<a s=55>real</a>^N-&gt;A).
+        <a s=193>mfd_param</a> top atlas s e <a s=27>/\</a> <a s=194>connected</a> s
+        <a s=7>==&gt;</a> <a s=34>connected_in</a> top (<a s=96>IMAGE</a> e s)`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=186>mfd_param</a>; <a s=91>mfd_diffeo</a>; <a s=12>homeomorphic_maps</a>] <a s=10>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=34>connected_in</a> (<a s=89>subtopology</a> top (<a s=96>IMAGE</a> (e:<a s=55>real</a>^N-&gt;A) s)) (<a s=96>IMAGE</a> e s)`</t>
+  <a s=29>MP_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=195>CONNECTED_IN_CONTINUOUS_MAP_IMAGE</a> <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=89>subtopology</a> <a s=196>euclidean</a> (s:<a s=55>real</a>^N-&gt;bool)`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[<a s=197>CONNECTED_IN_ABSOLUTE</a>; <a s=198>CONNECTED_IN_EUCLIDEAN</a>];
+    <a s=169>SIMP_TAC</a>[<a s=168>CONNECTED_IN_SUBTOPOLOGY</a>]]);;
+
+<k>let</k> <d s=199>P3H_COMPONENT_EQ_OF</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> <v>c</v> (<v>x</v>:A). <v>c</v> <a s=26>IN</a> <a s=37>connected_components_of</a> <v>top</v> <a s=27>/\</a> <v>x</v> <a s=26>IN</a> <v>c</v>
+                 <a s=7>==&gt;</a> <v>c</v> = <a s=200>connected_component_of</a> <v>top</v> <v>x</v>`</t>,
+  <a s=11>REWRITE_TAC</a>[<a s=45>connected_components_of</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=38>FIRST_X_ASSUM</a> <a s=201>SUBST_ALL_TAC</a> <a s=10>THEN</a>
+  <a s=28>ASM_MESON_TAC</a>[<a s=202>CONNECTED_COMPONENT_OF_EQUIV</a>; <a s=203>IN</a>]);;
+
+<k>let</k> <d s=204>P3H_COMPONENT_CAP_POINT</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>top (atlas:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^N))-&gt;bool) b C.
+        C <a s=26>IN</a> <a s=37>connected_components_of</a> top <a s=27>/\</a> <a s=205>mfd_ball_chart</a> top atlas b <a s=27>/\</a>
+        <a s=36>~</a><a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> b (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2)))
+        <a s=7>==&gt;</a> C = <a s=200>connected_component_of</a> top (b(<a s=98>vec</a> 0))`</t>,
+  <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=199>P3H_COMPONENT_EQ_OF</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=34>connected_in</a> top (<a s=96>IMAGE</a> (b:<a s=55>real</a>^N-&gt;A) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2)))`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=192>P3H_PARAM_IMAGE_CONNECTED</a> <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`atlas:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^N))-&gt;bool`</t> <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[<a s=43>GSYM</a> <a s=206>mfd_ball_chart</a>; <a s=207>CONNECTED_BALL</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top:A topology`</t>; <t>`<a s=96>IMAGE</a> (b:<a s=55>real</a>^N-&gt;A) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))`</t>; <t>`C:A-&gt;bool`</t>]
+                <a s=208>CONNECTED_COMPONENTS_OF_MAXIMAL</a>) <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=209>FORALL_IN_IMAGE</a>] <a s=10>THEN</a>
+  <a s=67>DISCH_THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=210>CENTRE_IN_BALL</a>] <a s=10>THEN</a> <m c=7>REAL_ARITH_TAC</m>);;
+
+<k>let</k> <d s=211>P3H_CUT_COMPONENTS_CARD</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a>topX atlasX topZ (atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool) J e cp cm.
+        <a s=85>mfd_cut_cap</a> topX atlasX topZ atlasZ J e cp cm (\<v>x</v>. <v>x</v>) (\<v>x</v>. <v>x</v>) <a s=27>/\</a>
+        <a s=56>smooth_manifold_atlas</a> topZ atlasZ <a s=27>/\</a> <a s=61>compact_space</a> topZ <a s=27>/\</a>
+        <a s=62>FINITE</a>(<a s=37>connected_components_of</a> topX)
+        <a s=7>==&gt;</a> <a s=62>FINITE</a>(<a s=37>connected_components_of</a> topZ) <a s=27>/\</a>
+            <a s=212>CARD</a>(<a s=37>connected_components_of</a> topZ) <m c=2>&lt;=</m>
+            <a s=212>CARD</a>(<a s=37>connected_components_of</a> topX) <m c=8>+</m> 2 <m c=6>*</m> <a s=212>CARD</a> J`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=62>FINITE</a>(<a s=37>connected_components_of</a> (topZ:A topology))`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topZ:A topology`</t>; <t>`atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>]
+                  <a s=60>P3H_MFD_COMPONENTS_FINITE</a>) <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+  <a s=63>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=157>CONJUNCTS</a>(<a s=78>REWRITE_RULE</a>[<a s=90>mfd_cut_cap</a>] <a href="#L362">th</a>) <k>in</k>
+    <a s=17>ASSUME_TAC</a> (<a s=158>el</a> 0 <a href="#L363">cs</a>) <a s=10>THEN</a> <a s=155>LABEL_TAC</a> <g>"ch"</g> (<a s=158>el</a> 1 <a href="#L363">cs</a>)) <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a>
+   <t>`CF = {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> (topZ:A topology) <a s=27>/\</a>
+              <a s=5>!</a><v>i</v>. <v>i</v> <a s=26>IN</a> J <a s=7>==&gt;</a> <a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> ((cp:num-&gt;<a s=55>real</a>^3-&gt;A) <v>i</v>) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))) <a s=27>/\</a>
+                             <a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> ((cm:num-&gt;<a s=55>real</a>^3-&gt;A) <v>i</v>) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2)))}`</t> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`CF <a s=95>SUBSET</a> <a s=37>connected_components_of</a> (topX:A topology)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=216>EXPAND_TAC</a> <g>"CF"</g> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a>
+    <a s=23>X_GEN_TAC</a> <t>`C:A-&gt;bool`</t> <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a> <a s=152>P3H_CUT_CAPFREE_COMPONENT</a> <a s=10>THEN</a>
+    <a s=191>MAP_EVERY</a> <a s=47>EXISTS_TAC</a> [<t>`atlasX:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>; <t>`topZ:A topology`</t>;
+                          <t>`atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>; <t>`J:num-&gt;bool`</t>;
+                          <t>`e:num-&gt;<a s=55>real</a>^3-&gt;A`</t>; <t>`cp:num-&gt;<a s=55>real</a>^3-&gt;A`</t>; <t>`cm:num-&gt;<a s=55>real</a>^3-&gt;A`</t>] <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a>
+   <t>`f = \p:num#bool. <a s=200>connected_component_of</a> (topZ:A topology)
+                           (if <a s=217>SND</a> p then (cp:num-&gt;<a s=55>real</a>^3-&gt;A) (<a s=218>FST</a> p) (<a s=98>vec</a> 0)
+                            else (cm:num-&gt;<a s=55>real</a>^3-&gt;A) (<a s=218>FST</a> p) (<a s=98>vec</a> 0))`</t> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=37>connected_components_of</a> (topZ:A topology) <a s=86>DIFF</a> CF <a s=95>SUBSET</a>
+    <a s=96>IMAGE</a> (f:num#bool-&gt;A-&gt;bool) ((J:num-&gt;bool) <a s=219>CROSS</a> (:bool))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=220>IN_DIFF</a>; <a s=105>IN_IMAGE</a>; <a s=221>EXISTS_PAIR_THM</a>; <a s=222>IN_CROSS</a>; <a s=223>IN_UNIV</a>] <a s=10>THEN</a>
+    <a s=23>X_GEN_TAC</a> <t>`C:A-&gt;bool`</t> <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a>
+     <t>`<a s=75>?</a><v>i</v>. <v>i</v> <a s=26>IN</a> J <a s=27>/\</a> (<a s=36>~</a><a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> ((cp:num-&gt;<a s=55>real</a>^3-&gt;A) <v>i</v>) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))) <a s=122>\/</a>
+                     <a s=36>~</a><a s=153>DISJOINT</a> C (<a s=96>IMAGE</a> ((cm:num-&gt;<a s=55>real</a>^3-&gt;A) <v>i</v>) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))))`</t>
+    <a s=72>STRIP_ASSUME_TAC</a> <a s=18>THENL</a>
+     [<a s=125>UNDISCH_TAC</a> <t>`<a s=36>~</a>((C:A-&gt;bool) <a s=26>IN</a> CF)`</t> <a s=10>THEN</a> <a s=216>EXPAND_TAC</a> <g>"CF"</g> <a s=10>THEN</a>
+      <a s=11>REWRITE_TAC</a>[<a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=107>MESON_TAC</a>[];
+      <a s=191>MAP_EVERY</a> <a s=47>EXISTS_TAC</a> [<t>`i:num`</t>; <t>`<a s=224>T</a>`</t>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+      <a s=216>EXPAND_TAC</a> <g>"f"</g> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=225>FST</a>; <a s=226>SND</a>] <a s=10>THEN</a>
+      <a s=51>MATCH_MP_TAC</a> (<a s=227>INST_TYPE</a> [<t>`:3`</t>,<t>`:N`</t>] <a s=204>P3H_COMPONENT_CAP_POINT</a>) <a s=10>THEN</a>
+      <a s=47>EXISTS_TAC</a> <t>`atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t> <a s=10>THEN</a>
+      <a s=11>REWRITE_TAC</a>[<a s=228>ETA_AX</a>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+      <a s=156>USE_THEN</a> <g>"ch"</g> (<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`i:num`</t>) <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[];
+      <a s=191>MAP_EVERY</a> <a s=47>EXISTS_TAC</a> [<t>`i:num`</t>; <t>`<a s=229>F</a>`</t>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+      <a s=216>EXPAND_TAC</a> <g>"f"</g> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=225>FST</a>; <a s=226>SND</a>] <a s=10>THEN</a>
+      <a s=51>MATCH_MP_TAC</a> (<a s=227>INST_TYPE</a> [<t>`:3`</t>,<t>`:N`</t>] <a s=204>P3H_COMPONENT_CAP_POINT</a>) <a s=10>THEN</a>
+      <a s=47>EXISTS_TAC</a> <t>`atlasZ:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t> <a s=10>THEN</a>
+      <a s=11>REWRITE_TAC</a>[<a s=228>ETA_AX</a>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+      <a s=156>USE_THEN</a> <g>"ch"</g> (<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`i:num`</t>) <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[]];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=62>FINITE</a>(CF:(A-&gt;bool)-&gt;bool)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=73>FINITE_SUBSET</a> <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=37>connected_components_of</a> (topX:A topology)`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=212>CARD</a>(<a s=37>connected_components_of</a> (topZ:A topology) <a s=86>DIFF</a> CF) <m c=2>&lt;=</m> 2 <m c=6>*</m> <a s=212>CARD</a>(J:num-&gt;bool)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=230>LE_TRANS</a> <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=212>CARD</a>(<a s=96>IMAGE</a> (f:num#bool-&gt;A-&gt;bool) ((J:num-&gt;bool) <a s=219>CROSS</a> (:bool)))`</t> <a s=10>THEN</a> <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=51>MATCH_MP_TAC</a> <a s=231>CARD_SUBSET</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+      <a s=51>MATCH_MP_TAC</a> <a s=232>FINITE_IMAGE</a> <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[<a s=233>FINITE_CROSS</a>; <a s=234>FINITE_BOOL</a>];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a> <a s=230>LE_TRANS</a> <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`<a s=212>CARD</a>((J:num-&gt;bool) <a s=219>CROSS</a> (:bool))`</t> <a s=10>THEN</a> <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=51>MATCH_MP_TAC</a> <a s=235>CARD_IMAGE_LE</a> <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[<a s=233>FINITE_CROSS</a>; <a s=234>FINITE_BOOL</a>];
+      <a s=141>ASM_SIMP_TAC</a>[<a s=236>CARD_CROSS</a>; <a s=234>FINITE_BOOL</a>; <a s=237>CARD_BOOL</a>] <a s=10>THEN</a> <a s=238>ARITH_TAC</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=212>CARD</a>(CF:(A-&gt;bool)-&gt;bool) <m c=2>&lt;=</m> <a s=212>CARD</a>(<a s=37>connected_components_of</a> (topX:A topology))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=231>CARD_SUBSET</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=212>CARD</a>(<a s=37>connected_components_of</a> (topZ:A topology)) =
+    <a s=212>CARD</a>(CF:(A-&gt;bool)-&gt;bool) <m c=8>+</m> <a s=212>CARD</a>(<a s=37>connected_components_of</a> topZ <a s=86>DIFF</a> CF)`</t>
+  <a s=149>SUBST1_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a>(<a s=239>ARITH_RULE</a> <t>`a <m c=8>+</m> b = c:num <a s=7>==&gt;</a> c = a <m c=8>+</m> b`</t>) <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a> <a s=240>CARD_UNION_EQ</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=216>EXPAND_TAC</a> <g>"CF"</g> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+    <a s=241>ASM_ARITH_TAC</a>]);;
+
+<c>(* The complement of a clopen set: its components are the components of the *)</c>
+<c>(* space that miss the set. *)</c>
+
+<k>let</k> <d s=242>P3H_CLOPEN_COMPLEMENT_COMPONENTS</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>top</v> (<v>D</v>:A-&gt;bool).
+        open_in <v>top</v> <v>D</v> <a s=27>/\</a> <a s=35>closed_in</a> <v>top</v> <v>D</v>
+        <a s=7>==&gt;</a> <a s=37>connected_components_of</a> (<a s=89>subtopology</a> <v>top</v> (<a s=16>topspace</a> <v>top</v> <a s=86>DIFF</a> <v>D</v>)) =
+            {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> <v>top</v> <a s=27>/\</a> <a s=153>DISJOINT</a> C <v>D</v>}`</t>,
+  <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=165>EXTENSION</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a>
+  <a s=23>X_GEN_TAC</a> <t>`C:A-&gt;bool`</t> <a s=10>THEN</a> <a s=24>EQ_TAC</a> <a s=18>THENL</a>
+   [<a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> top <a s=86>DIFF</a> D`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+     [<a s=63>FIRST_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=159>MATCH_MP</a> <a s=79>CONNECTED_COMPONENTS_OF_SUBSET</a>) <a s=10>THEN</a>
+      <a s=11>REWRITE_TAC</a>[<a s=93>TOPSPACE_SUBTOPOLOGY</a>] <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a> [<a s=21>ALL_TAC</a>; <a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> top <a s=86>DIFF</a> D`</t> <a s=10>THEN</a>
+                    <a s=20>SET_TAC</a>[]] <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`<a s=34>connected_in</a> top (C:A-&gt;bool)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+     [<a s=63>FIRST_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=159>MATCH_MP</a> <a s=167>CONNECTED_IN_CONNECTED_COMPONENTS_OF</a>) <a s=10>THEN</a>
+      <a s=169>SIMP_TAC</a>[<a s=168>CONNECTED_IN_SUBTOPOLOGY</a>];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`<a s=75>?</a><v>x</v>:A. <v>x</v> <a s=26>IN</a> C`</t> <a s=72>STRIP_ASSUME_TAC</a> <a s=18>THENL</a>
+     [<a s=63>FIRST_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=159>MATCH_MP</a> <a s=76>NONEMPTY_CONNECTED_COMPONENTS_OF</a>) <a s=10>THEN</a>
+      <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=45>connected_components_of</a>; <a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a> <a s=47>EXISTS_TAC</a> <t>`x:A`</t> <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> top <a s=86>DIFF</a> D`</t> <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(x:A) <a s=26>IN</a> C`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=49>CONV_TAC</a> <a s=50>SYM_CONV</a> <a s=10>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=52>CONNECTED_COMPONENT_OF_UNIQUE</a> <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=23>X_GEN_TAC</a> <t>`C':A-&gt;bool`</t> <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top:A topology`</t>; <t>`C':A-&gt;bool`</t>; <t>`D:A-&gt;bool`</t>]
+                  <a s=53>CONNECTED_IN_CLOPEN_CASES</a>) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=18>THENL</a>
+     [<a s=125>UNDISCH_TAC</a> <t>`(C:A-&gt;bool) <a s=95>SUBSET</a> <a s=16>topspace</a> top <a s=86>DIFF</a> D`</t> <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(x:A) <a s=26>IN</a> C`</t> <a s=10>THEN</a> <a s=125>UNDISCH_TAC</a> <t>`(x:A) <a s=26>IN</a> C'`</t> <a s=10>THEN</a>
+      <a s=125>UNDISCH_TAC</a> <t>`(C':A-&gt;bool) <a s=95>SUBSET</a> D`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`<a s=89>subtopology</a> top (<a s=16>topspace</a> top <a s=86>DIFF</a> D:A-&gt;bool)`</t>; <t>`C':A-&gt;bool`</t>;
+                   <t>`C:A-&gt;bool`</t>] <a s=208>CONNECTED_COMPONENTS_OF_MAXIMAL</a>) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[<a s=168>CONNECTED_IN_SUBTOPOLOGY</a>] <a s=10>THEN</a> <a s=67>DISCH_THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`top:A topology`</t>; <t>`C':A-&gt;bool`</t>] <a s=243>CONNECTED_IN_SUBSET_TOPSPACE</a>) <a s=10>THEN</a>
+      <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=125>UNDISCH_TAC</a> <t>`<a s=153>DISJOINT</a> (C':A-&gt;bool) D`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+      <a s=125>UNDISCH_TAC</a> <t>`(x:A) <a s=26>IN</a> C`</t> <a s=10>THEN</a> <a s=125>UNDISCH_TAC</a> <t>`(x:A) <a s=26>IN</a> C'`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[]];
+    <a s=14>STRIP_TAC</a> <a s=10>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=244>CONNECTED_COMPONENTS_OF_SUBTOPOLOGY</a> <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=63>FIRST_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=159>MATCH_MP</a> <a s=79>CONNECTED_COMPONENTS_OF_SUBSET</a>) <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`<a s=153>DISJOINT</a> (C:A-&gt;bool) D`</t> <a s=10>THEN</a> <a s=20>SET_TAC</a>[]]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* Components through one event of a history.  With X the old              *)</c>
+<c>(* stage, Z the cut-and-capped manifold, D the discarded part and Y = Z - D: *)</c>
+<c>(* #comp(Y) + #(components of Z inside D) &lt;= #comp(X) + 2 #necks; D contains *)</c>
+<c>(* a component as soon as it is nonempty, in particular when there is a    *)</c>
+<c>(* neck (its plus cap is discarded).                                        *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=245>P3H_EVENT_COMPONENTS</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>topX</v> <v>atlasX</v> (<v>gX</v>:<a s=55>real</a>-&gt;A-&gt;<a s=55>real</a>^3^3) <v>ts</v> <v>topY</v> <v>atlasY</v> <v>gY</v> <v>ev</v>.
+        <a s=246>rfs_event_ok</a> (<v>topX</v>,<v>atlasX</v>) <v>gX</v> <v>ts</v> (<v>topY</v>,<v>atlasY</v>) <v>gY</v> <v>ev</v> <a s=27>/\</a>
+        <a s=62>FINITE</a>(<a s=37>connected_components_of</a> <v>topX</v>)
+        <a s=7>==&gt;</a> <a s=62>FINITE</a>(<a s=37>connected_components_of</a> <v>topY</v>) <a s=27>/\</a>
+            <a s=62>FINITE</a> {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> (<a s=247>ev_ztop</a> <v>ev</v>) <a s=27>/\</a> C <a s=95>SUBSET</a> <a s=248>ev_disc</a> <v>ev</v>} <a s=27>/\</a>
+            <a s=212>CARD</a>(<a s=37>connected_components_of</a> <v>topY</v>) <m c=8>+</m>
+            <a s=212>CARD</a> {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> (<a s=247>ev_ztop</a> <v>ev</v>) <a s=27>/\</a> C <a s=95>SUBSET</a> <a s=248>ev_disc</a> <v>ev</v>}
+            <m c=2>&lt;=</m> <a s=212>CARD</a>(<a s=37>connected_components_of</a> <v>topX</v>) <m c=8>+</m> 2 <m c=6>*</m> <a s=212>CARD</a>(<a s=249>ev_index</a> <v>ev</v>) <a s=27>/\</a>
+            (<a s=36>~</a>(<a s=248>ev_disc</a> <v>ev</v> = {})
+             <a s=7>==&gt;</a> 1 <m c=2>&lt;=</m> <a s=212>CARD</a> {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> (<a s=247>ev_ztop</a> <v>ev</v>) <a s=27>/\</a>
+                                C <a s=95>SUBSET</a> <a s=248>ev_disc</a> <v>ev</v>}) <a s=27>/\</a>
+            (<a s=36>~</a>(<a s=249>ev_index</a> <v>ev</v> = {}) <a s=7>==&gt;</a> <a s=36>~</a>(<a s=248>ev_disc</a> <v>ev</v> = {}))`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=250>rfs_event_ok</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a> <t>`Z = <a s=247>ev_ztop</a> (ev:(A)rfs_event)`</t> <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a> <t>`D = <a s=248>ev_disc</a> (ev:(A)rfs_event)`</t> <a s=10>THEN</a>
+  <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topX:A topology`</t>; <t>`atlasX:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>;
+                 <t>`Z:A topology`</t>; <t>`<a s=251>ev_zatlas</a> (ev:(A)rfs_event)`</t>; <t>`<a s=249>ev_index</a> (ev:(A)rfs_event)`</t>;
+                 <t>`<a s=252>ev_neck</a> (ev:(A)rfs_event)`</t>; <t>`<a s=253>ev_capp</a> (ev:(A)rfs_event)`</t>;
+                 <t>`<a s=254>ev_capm</a> (ev:(A)rfs_event)`</t>] <a s=211>P3H_CUT_COMPONENTS_CARD</a>) <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=37>connected_components_of</a> (<a s=89>subtopology</a> Z (<a s=16>topspace</a> Z <a s=86>DIFF</a> D:A-&gt;bool)) =
+    {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> Z <a s=27>/\</a> <a s=153>DISJOINT</a> C D}`</t>
+  (<a s=155>LABEL_TAC</a> <g>"cy"</g>) <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=242>P3H_CLOPEN_COMPLEMENT_COMPONENTS</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>C</v>:A-&gt;bool. <v>C</v> <a s=26>IN</a> <a s=37>connected_components_of</a> Z <a s=7>==&gt;</a> <v>C</v> <a s=95>SUBSET</a> D <a s=122>\/</a> <a s=153>DISJOINT</a> <v>C</v> D`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`Z:A topology`</t>; <t>`C:A-&gt;bool`</t>; <t>`D:A-&gt;bool`</t>] <a s=53>CONNECTED_IN_CLOPEN_CASES</a>) <a s=10>THEN</a>
+    <a s=141>ASM_SIMP_TAC</a>[<a s=167>CONNECTED_IN_CONNECTED_COMPONENTS_OF</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a> <t>`CY = {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> Z <a s=27>/\</a> <a s=153>DISJOINT</a> C (D:A-&gt;bool)}`</t> <a s=10>THEN</a>
+  <a s=160>ABBREV_TAC</a> <t>`CD = {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> Z <a s=27>/\</a> C <a s=95>SUBSET</a> (D:A-&gt;bool)}`</t> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=62>FINITE</a>(CY:(A-&gt;bool)-&gt;bool) <a s=27>/\</a> <a s=62>FINITE</a>(CD:(A-&gt;bool)-&gt;bool)`</t>
+  <a s=72>STRIP_ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=48>CONJ_TAC</a> <a s=10>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=73>FINITE_SUBSET</a> <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=37>connected_components_of</a> (Z:A topology)`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=191>MAP_EVERY</a> <a s=216>EXPAND_TAC</a> [<g>"CY"</g>; <g>"CD"</g>] <a s=10>THEN</a> <a s=20>SET_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=212>CARD</a>(CY:(A-&gt;bool)-&gt;bool) <m c=8>+</m> <a s=212>CARD</a>(CD:(A-&gt;bool)-&gt;bool) =
+    <a s=212>CARD</a>(<a s=37>connected_components_of</a> (Z:A topology))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=240>CARD_UNION_EQ</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=191>MAP_EVERY</a> <a s=216>EXPAND_TAC</a> [<g>"CY"</g>; <g>"CD"</g>] <a s=10>THEN</a> <a s=48>CONJ_TAC</a> <a s=10>THEN</a>
+   (<a s=11>REWRITE_TAC</a>[<a s=165>EXTENSION</a>; <a s=83>IN_INTER</a>; <a s=104>IN_UNION</a>; <a s=46>IN_ELIM_THM</a>; <a s=166>NOT_IN_EMPTY</a>] <a s=10>THEN</a>
+    <a s=23>X_GEN_TAC</a> <t>`C:A-&gt;bool`</t> <a s=10>THEN</a>
+    <a s=127>ASM_CASES_TAC</a> <t>`(C:A-&gt;bool) <a s=26>IN</a> <a s=37>connected_components_of</a> Z`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`<a s=36>~</a>((C:A-&gt;bool) = {})`</t> <a s=29>MP_TAC</a> <a s=18>THENL</a>
+     [<a s=81>ASM_SMT_TAC</a>[<a s=76>NONEMPTY_CONNECTED_COMPONENTS_OF</a>]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`C:A-&gt;bool`</t> <a s=40>o</a>
+      <a s=131>check</a> (<k>fun</k> th -&gt; <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=153>DISJOINT</a>:(A-&gt;bool)-&gt;(A-&gt;bool)-&gt;bool`</t>))
+                           (<a s=134>concl</a> <a href="#L548">th</a>) &amp;&amp; <a s=255>is_forall</a>(<a s=134>concl</a> <a href="#L548">th</a>))) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=20>SET_TAC</a>[]);
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=36>~</a>(<a s=249>ev_index</a> (ev:(A)rfs_event) = {}) <a s=7>==&gt;</a> <a s=36>~</a>(D:A-&gt;bool = {})`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=43>GSYM</a> <a s=44>MEMBER_NOT_EMPTY</a>] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=39>X_CHOOSE_TAC</a> <t>`i:num`</t>) <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=253>ev_capp</a> (ev:(A)rfs_event) i (<a s=98>vec</a> 0)`</t> <a s=10>THEN</a>
+    <a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`i:num`</t> <a s=40>o</a>
+      <a s=131>check</a> (<k>fun</k> th -&gt; <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=253>ev_capp</a> (ev:(A)rfs_event)`</t>)) (<a s=134>concl</a> <a href="#L558">th</a>) &amp;&amp;
+                       <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=256>cball</a>(<a s=98>vec</a> 0:<a s=55>real</a>^3,<m c=0>&amp;</m>1)`</t>)) (<a s=134>concl</a> <a href="#L558">th</a>) &amp;&amp;
+                       <a s=255>is_forall</a>(<a s=134>concl</a> <a href="#L558">th</a>))) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=257>CONJUNCT1</a>) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=209>FORALL_IN_IMAGE</a>] <a s=10>THEN</a> <a s=67>DISCH_THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=258>CENTRE_IN_CBALL</a>] <a s=10>THEN</a> <m c=7>REAL_ARITH_TAC</m>;
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=36>~</a>(D:A-&gt;bool = {}) <a s=7>==&gt;</a> 1 <m c=2>&lt;=</m> <a s=212>CARD</a>(CD:(A-&gt;bool)-&gt;bool)`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=43>GSYM</a> <a s=44>MEMBER_NOT_EMPTY</a>] <a s=10>THEN</a> <a s=67>DISCH_THEN</a>(<a s=39>X_CHOOSE_TAC</a> <t>`p:A`</t>) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=239>ARITH_RULE</a> <t>`1 <m c=2>&lt;=</m> n &lt;=&gt; <a s=36>~</a>(n = 0)`</t>] <a s=10>THEN</a>
+    <a s=141>ASM_SIMP_TAC</a>[<a s=259>CARD_EQ_0</a>] <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=43>GSYM</a> <a s=44>MEMBER_NOT_EMPTY</a>] <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=200>connected_component_of</a> Z (p:A)`</t> <a s=10>THEN</a> <a s=216>EXPAND_TAC</a> <g>"CD"</g> <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=46>IN_ELIM_THM</a>] <a s=10>THEN</a>
+    <a s=15>SUBGOAL_THEN</a> <t>`(p:A) <a s=26>IN</a> <a s=16>topspace</a> Z`</t> <a s=17>ASSUME_TAC</a> <a s=18>THENL</a> [<a s=19>ASM</a> <a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=141>ASM_SIMP_TAC</a>[<a s=260>CONNECTED_COMPONENT_IN_CONNECTED_COMPONENTS_OF</a>]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`Z:A topology`</t>; <t>`<a s=200>connected_component_of</a> Z (p:A)`</t>; <t>`D:A-&gt;bool`</t>]
+                  <a s=53>CONNECTED_IN_CLOPEN_CASES</a>) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[<a s=261>CONNECTED_IN_CONNECTED_COMPONENT_OF</a>] <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a>(<m c=9>TAUT</m> <t>`<a s=36>~</a>q <a s=7>==&gt;</a> p <a s=122>\/</a> q <a s=7>==&gt;</a> p`</t>) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=164>DISJOINT</a>; <a s=43>GSYM</a> <a s=44>MEMBER_NOT_EMPTY</a>; <a s=83>IN_INTER</a>] <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`p:A`</t> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=203>IN</a>] <a s=10>THEN</a> <a s=141>ASM_SIMP_TAC</a>[<a s=264>CONNECTED_COMPONENT_OF_REFL</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=156>USE_THEN</a> <g>"cy"</g> (<k>fun</k> th -&gt; <a s=11>REWRITE_TAC</a>[<a href="#L583">th</a>]) <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=8>REPEAT</a> <a s=48>CONJ_TAC</a> <a s=10>THEN</a> <a s=265>TRY</a>(<a s=63>FIRST_ASSUM</a> <a s=162>ACCEPT_TAC</a>) <a s=10>THEN</a>
+  <a s=125>UNDISCH_TAC</a>
+   <t>`<a s=212>CARD</a>(CY:(A-&gt;bool)-&gt;bool) <m c=8>+</m> <a s=212>CARD</a>(CD:(A-&gt;bool)-&gt;bool) =
+    <a s=212>CARD</a>(<a s=37>connected_components_of</a> (Z:A topology))`</t> <a s=10>THEN</a>
+  <a s=125>UNDISCH_TAC</a>
+   <t>`<a s=212>CARD</a>(<a s=37>connected_components_of</a> (Z:A topology)) <m c=2>&lt;=</m>
+    <a s=212>CARD</a>(<a s=37>connected_components_of</a> (topX:A topology)) <m c=8>+</m> 2 <m c=6>*</m> <a s=212>CARD</a>(<a s=249>ev_index</a> (ev:(A)rfs_event))`</t> <a s=10>THEN</a>
+  <a s=238>ARITH_TAC</a>);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* The component count over a history (MT p. 410:                          *)</c>
+<c>(* #components &lt;= N0 + S(t) - D(t)).  If every event discards something,   *)</c>
+<c>(* the number of events is at most #comp(stage 0) + 2 x (number of necks).  *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=266>P3H_HIST_COMPONENTS_COUNT</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>hs</v>:(A)rfs_history.
+        <a s=267>rfs_history_ok</a> <v>hs</v> <a s=27>/\</a>
+        (<a s=5>!</a><v>k</v>. 1 <m c=2>&lt;=</m> <v>k</v> <a s=27>/\</a> <v>k</v> <m c=2>&lt;=</m> <a s=268>hs_count</a> <v>hs</v> <a s=7>==&gt;</a> <a s=36>~</a>(<a s=248>ev_disc</a>(<a s=269>hs_event</a> <v>hs</v> <v>k</v>) = {}))
+        <a s=7>==&gt;</a> <a s=268>hs_count</a> <v>hs</v> <m c=2>&lt;=</m>
+            <a s=212>CARD</a>(<a s=37>connected_components_of</a> (<a s=270>hs_top</a> <v>hs</v> 0)) <m c=8>+</m>
+            2 <m c=6>*</m> <a s=271>nsum</a>(1<a s=272>..</a><a s=268>hs_count</a> <v>hs</v>) (\<v>k</v>. <a s=212>CARD</a>(<a s=249>ev_index</a>(<a s=269>hs_event</a> <v>hs</v> <v>k</v>)))`</t>,
+  <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=67>DISCH_THEN</a>(<a s=154>CONJUNCTS_THEN2</a> <a s=17>ASSUME_TAC</a> (<a s=155>LABEL_TAC</a> <g>"nd"</g>)) <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>n</v>. <v>n</v> <m c=2>&lt;=</m> <a s=268>hs_count</a> (hs:(A)rfs_history)
+        <a s=7>==&gt;</a> <a s=62>FINITE</a>(<a s=37>connected_components_of</a> (<a s=270>hs_top</a> hs <v>n</v>)) <a s=27>/\</a>
+            <a s=212>CARD</a>(<a s=37>connected_components_of</a> (<a s=270>hs_top</a> hs <v>n</v>)) <m c=8>+</m> <v>n</v> <m c=2>&lt;=</m>
+            <a s=212>CARD</a>(<a s=37>connected_components_of</a> (<a s=270>hs_top</a> hs 0)) <m c=8>+</m>
+            2 <m c=6>*</m> <a s=271>nsum</a>(1<a s=272>..</a><v>n</v>) (\<v>k</v>. <a s=212>CARD</a>(<a s=249>ev_index</a>(<a s=269>hs_event</a> hs <v>k</v>)))`</t>
+  (<k>fun</k> th -&gt; <a s=29>MP_TAC</a>(<a s=68>SPEC</a> <t>`<a s=268>hs_count</a> (hs:(A)rfs_history)`</t> <a href="#L613">th</a>) <a s=10>THEN</a>
+             <a s=11>REWRITE_TAC</a>[<a s=273>LE_REFL</a>] <a s=10>THEN</a> <a s=238>ARITH_TAC</a>) <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>k</v>. <v>k</v> <m c=2>&lt;=</m> <a s=268>hs_count</a> (hs:(A)rfs_history)
+        <a s=7>==&gt;</a> <a s=56>smooth_manifold_atlas</a> (<a s=270>hs_top</a> hs <v>k</v>) (<a s=274>hs_atlas</a> hs <v>k</v>) <a s=27>/\</a>
+            <a s=61>compact_space</a> (<a s=270>hs_top</a> hs <v>k</v>)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=81>ASM_SMT_TAC</a>[<a s=275>rfs_history_ok</a>]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=276>INDUCT_TAC</a> <a s=18>THENL</a>
+   [<a s=25>DISCH_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=277>NSUM_CLAUSES_NUMSEG</a>; <a s=239>ARITH_RULE</a> <t>`<a s=36>~</a>(1 = 0)`</t>] <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a> [<a s=21>ALL_TAC</a>; <a s=238>ARITH_TAC</a>] <a s=10>THEN</a>
+    <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`<a s=270>hs_top</a> (hs:(A)rfs_history) 0`</t>; <t>`<a s=274>hs_atlas</a> (hs:(A)rfs_history) 0`</t>]
+                  <a s=60>P3H_MFD_COMPONENTS_FINITE</a>) <a s=10>THEN</a>
+    <a s=141>ASM_SIMP_TAC</a>[<a s=278>LE_0</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=25>DISCH_TAC</a> <a s=10>THEN</a>
+  <a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=131>check</a> (<a s=279>is_imp</a> <a s=40>o</a> <a s=134>concl</a>)) <a s=10>THEN</a>
+  <a s=69>ANTS_TAC</a> <a s=18>THENL</a>
+   [<a s=125>UNDISCH_TAC</a> <t>`<a s=280>SUC</a> n <m c=2>&lt;=</m> <a s=268>hs_count</a> (hs:(A)rfs_history)`</t> <a s=10>THEN</a> <a s=238>ARITH_TAC</a>; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=246>rfs_event_ok</a> (<a s=270>hs_top</a> hs n,<a s=274>hs_atlas</a> hs n) (<a s=281>hs_metric</a> hs n) (<a s=282>hs_time</a> hs (<a s=280>SUC</a> n))
+                 (<a s=270>hs_top</a> hs (<a s=280>SUC</a> n),<a s=274>hs_atlas</a> hs (<a s=280>SUC</a> n)) (<a s=281>hs_metric</a> hs (<a s=280>SUC</a> n))
+                 (<a s=269>hs_event</a> (hs:(A)rfs_history) (<a s=280>SUC</a> n))`</t>
+  <a s=29>MP_TAC</a> <a s=18>THENL</a>
+   [<a s=63>FIRST_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`<a s=280>SUC</a> n`</t> <a s=40>o</a> <a s=187>CONJUNCT2</a> <a s=40>o</a> <a s=187>CONJUNCT2</a> <a s=40>o</a> <a s=187>CONJUNCT2</a> <a s=40>o</a>
+                <a s=41>GEN_REWRITE_RULE</a> <a s=42>I</a> [<a s=275>rfs_history_ok</a>]) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[<a s=239>ARITH_RULE</a> <t>`1 <m c=2>&lt;=</m> <a s=280>SUC</a> n`</t>; <a s=239>ARITH_RULE</a> <t>`<a s=280>SUC</a> n <m c=10>-</m> 1 = n`</t>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=67>DISCH_THEN</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=159>MATCH_MP</a> (<a s=78>REWRITE_RULE</a>[<a s=287>IMP_CONJ</a>] <a s=245>P3H_EVENT_COMPONENTS</a>)) <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`1 <m c=2>&lt;=</m> <a s=212>CARD</a> {C | C <a s=26>IN</a> <a s=37>connected_components_of</a> (<a s=247>ev_ztop</a> (<a s=269>hs_event</a> hs (<a s=280>SUC</a> n))) <a s=27>/\</a>
+                   C <a s=95>SUBSET</a> <a s=248>ev_disc</a> (<a s=269>hs_event</a> (hs:(A)rfs_history) (<a s=280>SUC</a> n))}`</t>
+  <a s=29>MP_TAC</a> <a s=18>THENL</a>
+   [<a s=38>FIRST_X_ASSUM</a> <a s=51>MATCH_MP_TAC</a> <a s=10>THEN</a> <a s=156>USE_THEN</a> <g>"nd"</g> <a s=51>MATCH_MP_TAC</a> <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`<a s=280>SUC</a> n <m c=2>&lt;=</m> <a s=268>hs_count</a> (hs:(A)rfs_history)`</t> <a s=10>THEN</a> <a s=238>ARITH_TAC</a>;
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=11>REWRITE_TAC</a>[<a s=277>NSUM_CLAUSES_NUMSEG</a>; <a s=239>ARITH_RULE</a> <t>`1 <m c=2>&lt;=</m> <a s=280>SUC</a> n`</t>] <a s=10>THEN</a>
+  <a s=8>REPEAT</a>(<a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=131>check</a> (<k>fun</k> th -&gt;
+    <k>let</k> c = <a s=134>concl</a> <a href="#L652">th</a> <k>in</k>
+    not(<a s=255>is_forall</a> <a href="#L653">c</a>) &amp;&amp; not(<a s=279>is_imp</a> <a href="#L653">c</a>) &amp;&amp;
+    <a s=132>can</a> (<a s=133>find_term</a> (<k>fun</k> t -&gt; <a href="#L655">t</a> = <t>`(<m c=2>&lt;=</m>):num-&gt;num-&gt;bool`</t>)) <a href="#L653">c</a>))) <a s=10>THEN</a>
+  <a s=238>ARITH_TAC</a>);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* The new stage of an event is the retained old part plus the              *)</c>
+<c>(* closed cores of the minus caps, all pairwise disjoint; the positive cap  *)</c>
+<c>(* charts lie in the discarded part.                                        *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=288>P3H_CUT_CORES_SPLIT</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>J</v> (<v>cp</v>:num-&gt;<a s=55>real</a>^3-&gt;A) <v>cm</v>.
+        <a s=88>mfd_cut_cores</a> <v>J</v> <v>cp</v> <v>cm</v> =
+        <a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<v>cp</v> i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i <a s=26>IN</a> <v>J</v>} <a s=101>UNION</a>
+        <a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<v>cm</v> i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i <a s=26>IN</a> <v>J</v>}`</t>,
+  <a s=11>REWRITE_TAC</a>[<a s=289>mfd_cut_cores</a>; <a s=103>UNIONS_GSPEC</a>; <a s=165>EXTENSION</a>; <a s=46>IN_ELIM_THM</a>; <a s=104>IN_UNION</a>] <a s=10>THEN</a>
+  <a s=107>MESON_TAC</a>[]);;
+
+<k>let</k> <d s=290>P3H_DECOMP_SETS</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>TX</v> <v>TZ</v> <v>D</v> <v>Co</v> <v>S</v> <v>CP</v> <v>CM</v>:A-&gt;bool.
+        <v>TZ</v> <a s=86>DIFF</a> <v>Co</v> = <v>TX</v> <a s=86>DIFF</a> <v>S</v> <a s=27>/\</a> <a s=153>DISJOINT</a> <v>TX</v> <v>Co</v> <a s=27>/\</a> <v>Co</v> = <v>CP</v> <a s=101>UNION</a> <v>CM</v> <a s=27>/\</a>
+        <v>CP</v> <a s=95>SUBSET</a> <v>D</v> <a s=27>/\</a> <a s=153>DISJOINT</a> <v>CM</v> <v>D</v> <a s=27>/\</a> <v>CM</v> <a s=95>SUBSET</a> <v>TZ</v>
+        <a s=7>==&gt;</a> <v>TZ</v> <a s=86>DIFF</a> <v>D</v> = ((<v>TZ</v> <a s=86>DIFF</a> <v>D</v>) <a s=171>INTER</a> <v>TX</v>) <a s=101>UNION</a> <v>CM</v> <a s=27>/\</a>
+            <a s=153>DISJOINT</a> ((<v>TZ</v> <a s=86>DIFF</a> <v>D</v>) <a s=171>INTER</a> <v>TX</v>) <v>CM</v>`</t>,
+  <a s=20>SET_TAC</a>[]);;
+
+<k>let</k> <d s=291>P3H_EVENT_STAGE_DECOMP</d> = <a s=4>prove</a>
+ (<t>`<a s=5>!</a><v>topX</v> <v>atlasX</v> (<v>gX</v>:<a s=55>real</a>-&gt;A-&gt;<a s=55>real</a>^3^3) <v>ts</v> <v>topY</v> <v>atlasY</v> <v>gY</v> <v>ev</v>.
+        <a s=246>rfs_event_ok</a> (<v>topX</v>,<v>atlasX</v>) <v>gX</v> <v>ts</v> (<v>topY</v>,<v>atlasY</v>) <v>gY</v> <v>ev</v>
+        <a s=7>==&gt;</a> <a s=16>topspace</a> <v>topY</v> =
+            (<a s=16>topspace</a> <v>topY</v> <a s=171>INTER</a> <a s=16>topspace</a> <v>topX</v>) <a s=101>UNION</a>
+            <a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=254>ev_capm</a> <v>ev</v> i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> <v>ev</v>} <a s=27>/\</a>
+            <a s=153>DISJOINT</a> (<a s=16>topspace</a> <v>topY</v> <a s=171>INTER</a> <a s=16>topspace</a> <v>topX</v>)
+                     (<a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=254>ev_capm</a> <v>ev</v> i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> <v>ev</v>}) <a s=27>/\</a>
+            (<a s=5>!</a><v>i</v> <v>j</v>. <v>i</v> <a s=26>IN</a> <a s=249>ev_index</a> <v>ev</v> <a s=27>/\</a> <v>j</v> <a s=26>IN</a> <a s=249>ev_index</a> <v>ev</v> <a s=27>/\</a> <a s=36>~</a>(<v>i</v> = <v>j</v>)
+                   <a s=7>==&gt;</a> <a s=153>DISJOINT</a> (<a s=96>IMAGE</a> (<a s=254>ev_capm</a> <v>ev</v> <v>i</v>) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)))
+                                (<a s=96>IMAGE</a> (<a s=254>ev_capm</a> <v>ev</v> <v>j</v>) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)))) <a s=27>/\</a>
+            (<a s=5>!</a><v>i</v>. <v>i</v> <a s=26>IN</a> <a s=249>ev_index</a> <v>ev</v>
+                 <a s=7>==&gt;</a> <a s=96>IMAGE</a> (<a s=254>ev_capm</a> <v>ev</v> <v>i</v>) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) <a s=95>SUBSET</a> <a s=16>topspace</a> <v>topY</v>)`</t>,
+  <a s=8>REPEAT</a> <a s=9>GEN_TAC</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=250>rfs_event_ok</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`topX:A topology`</t>; <t>`atlasX:((A-&gt;bool)#(A-&gt;<a s=55>real</a>^3))-&gt;bool`</t>;
+                 <t>`<a s=247>ev_ztop</a> (ev:(A)rfs_event)`</t>; <t>`<a s=251>ev_zatlas</a> (ev:(A)rfs_event)`</t>;
+                 <t>`<a s=249>ev_index</a> (ev:(A)rfs_event)`</t>; <t>`<a s=252>ev_neck</a> (ev:(A)rfs_event)`</t>;
+                 <t>`<a s=253>ev_capp</a> (ev:(A)rfs_event)`</t>; <t>`<a s=254>ev_capm</a> (ev:(A)rfs_event)`</t>]
+                <a s=84>P3H_CUT_SAME_SUBSPACE</a>) <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=63>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=157>CONJUNCTS</a>(<a s=78>REWRITE_RULE</a>[<a s=90>mfd_cut_cap</a>] <a href="#L700">th</a>) <k>in</k>
+    <a s=155>LABEL_TAC</a> <g>"ch"</g> (<a s=158>el</a> 1 <a href="#L701">cs</a>) <a s=10>THEN</a> <a s=155>LABEL_TAC</a> <g>"dj"</g> (<a s=158>el</a> 3 <a href="#L701">cs</a>)) <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=5>!</a><v>i</v>. <v>i</v> <a s=26>IN</a> <a s=249>ev_index</a> ev
+        <a s=7>==&gt;</a> <a s=96>IMAGE</a> (<a s=254>ev_capm</a> (ev:(A)rfs_event) <v>i</v>) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) <a s=95>SUBSET</a>
+            <a s=16>topspace</a>(<a s=247>ev_ztop</a> ev)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"ch"</g> (<k>fun</k> th -&gt; <a s=29>MP_TAC</a>(<a s=190>MP</a> (<a s=68>SPEC</a> <t>`i:num`</t> <a href="#L709">th</a>)
+                                       (<a s=180>ASSUME</a> <t>`i <a s=26>IN</a> <a s=249>ev_index</a> (ev:(A)rfs_event)`</t>))) <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=206>mfd_ball_chart</a>; <a s=186>mfd_param</a>; <a s=91>mfd_diffeo</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a> <a s=177>SUBSET_TRANS</a> <a s=10>THEN</a>
+    <a s=47>EXISTS_TAC</a> <t>`<a s=96>IMAGE</a> (<a s=254>ev_capm</a> (ev:(A)rfs_event) i) (<a s=97>ball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>2))`</t> <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=51>MATCH_MP_TAC</a> <a s=292>IMAGE_SUBSET</a> <a s=10>THEN</a> <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=293>IN_CBALL_0</a>; <a s=106>IN_BALL_0</a>] <a s=10>THEN</a>
+      <m c=7>REAL_ARITH_TAC</m>;
+      <a s=51>MATCH_MP_TAC</a> <a s=31>OPEN_IN_SUBSET</a> <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[]];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=88>mfd_cut_cores</a> (<a s=249>ev_index</a> ev) (<a s=253>ev_capp</a> ev) (<a s=254>ev_capm</a> (ev:(A)rfs_event)) =
+    <a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=253>ev_capp</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> ev} <a s=101>UNION</a>
+    <a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=254>ev_capm</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> ev}`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=288>P3H_CUT_CORES_SPLIT</a>];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=38>FIRST_X_ASSUM</a>(<k>fun</k> th -&gt;
+    <k>if</k> <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=253>ev_capp</a> (ev:(A)rfs_event)`</t>)) (<a s=134>concl</a> <a href="#L726">th</a>) &amp;&amp;
+       <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=248>ev_disc</a> (ev:(A)rfs_event)`</t>)) (<a s=134>concl</a> <a href="#L726">th</a>) &amp;&amp;
+       <a s=255>is_forall</a>(<a s=134>concl</a> <a href="#L726">th</a>)
+    <k>then</k> <a s=155>LABEL_TAC</a> <g>"cd"</g> <a href="#L726">th</a> <k>else</k> failwith <g>"no"</g>) <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=253>ev_capp</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> ev} <a s=95>SUBSET</a>
+    <a s=248>ev_disc</a> (ev:(A)rfs_event)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=294>UNIONS_SUBSET</a>; <a s=295>FORALL_IN_GSPEC</a>] <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"cd"</g> (<k>fun</k> th -&gt; <a s=107>MESON_TAC</a>[<a href="#L736">th</a>]);
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=153>DISJOINT</a> (<a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=254>ev_capm</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> ev})
+             (<a s=248>ev_disc</a> (ev:(A)rfs_event))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=295>FORALL_IN_GSPEC</a>;
+                <a s=296>SET_RULE</a> <t>`<a s=153>DISJOINT</a> (<a s=77>UNIONS</a> f) (s:A-&gt;bool) &lt;=&gt; <a s=5>!</a><v>t</v>. <v>t</v> <a s=26>IN</a> f <a s=7>==&gt;</a> <a s=153>DISJOINT</a> <v>t</v> s`</t>] <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"cd"</g> (<k>fun</k> th -&gt; <a s=107>MESON_TAC</a>[<a href="#L744">th</a>]);
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a>
+   <t>`<a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=254>ev_capm</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> ev} <a s=95>SUBSET</a>
+    <a s=16>topspace</a>(<a s=247>ev_ztop</a> (ev:(A)rfs_event))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=11>REWRITE_TAC</a>[<a s=294>UNIONS_SUBSET</a>; <a s=295>FORALL_IN_GSPEC</a>] <a s=10>THEN</a> <a s=32>ASM_REWRITE_TAC</a>[];
+    <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=29>MP_TAC</a>(<a s=30>ISPECL</a> [<t>`<a s=16>topspace</a>(topX:A topology)`</t>; <t>`<a s=16>topspace</a>(<a s=247>ev_ztop</a> (ev:(A)rfs_event))`</t>;
+                 <t>`<a s=248>ev_disc</a> (ev:(A)rfs_event)`</t>;
+                 <t>`<a s=88>mfd_cut_cores</a> (<a s=249>ev_index</a> ev) (<a s=253>ev_capp</a> ev) (<a s=254>ev_capm</a> (ev:(A)rfs_event))`</t>;
+                 <t>`<a s=87>mfd_cut_spheres</a> (<a s=249>ev_index</a> ev) (<a s=252>ev_neck</a> (ev:(A)rfs_event))`</t>;
+                 <t>`<a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=253>ev_capp</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> (ev:(A)rfs_event)}`</t>;
+                 <t>`<a s=77>UNIONS</a> {<a s=96>IMAGE</a> (<a s=254>ev_capm</a> ev i) (<a s=256>cball</a>(<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) | i | i <a s=26>IN</a> <a s=249>ev_index</a> (ev:(A)rfs_event)}`</t>]
+                <a s=290>P3H_DECOMP_SETS</a>) <a s=10>THEN</a>
+  <a s=69>ANTS_TAC</a> <a s=18>THENL</a> [<a s=32>ASM_REWRITE_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+  <a s=32>ASM_REWRITE_TAC</a>[<a s=93>TOPSPACE_SUBTOPOLOGY</a>] <a s=10>THEN</a>
+  <a s=15>SUBGOAL_THEN</a> <t>`<a s=16>topspace</a>(<a s=247>ev_ztop</a> (ev:(A)rfs_event)) <a s=171>INTER</a>
+                (<a s=16>topspace</a>(<a s=247>ev_ztop</a> ev) <a s=86>DIFF</a> <a s=248>ev_disc</a> ev) =
+                <a s=16>topspace</a>(<a s=247>ev_ztop</a> ev) <a s=86>DIFF</a> <a s=248>ev_disc</a> ev`</t> <a s=149>SUBST1_TAC</a> <a s=18>THENL</a>
+   [<a s=20>SET_TAC</a>[]; <a s=21>ALL_TAC</a>] <a s=10>THEN</a>
+  <a s=8>REPEAT</a> <a s=48>CONJ_TAC</a> <a s=18>THENL</a>
+   [<a s=63>FIRST_ASSUM</a> <a s=162>ACCEPT_TAC</a>;
+    <a s=63>FIRST_ASSUM</a> <a s=162>ACCEPT_TAC</a>;
+    <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=156>USE_THEN</a> <g>"dj"</g> (<k>fun</k> th -&gt; <a s=29>MP_TAC</a>(<a s=190>MP</a> (<a s=130>SPECL</a> [<t>`i:num`</t>; <t>`j:num`</t>] <a href="#L769">th</a>)
+       (<a s=297>CONJ</a> (<a s=180>ASSUME</a> <t>`i <a s=26>IN</a> <a s=249>ev_index</a> (ev:(A)rfs_event)`</t>)
+             (<a s=180>ASSUME</a> <t>`j <a s=26>IN</a> <a s=249>ev_index</a> (ev:(A)rfs_event)`</t>)))) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=187>CONJUNCT2</a> <a s=40>o</a> <a s=187>CONJUNCT2</a>) <a s=10>THEN</a>
+    <a s=51>MATCH_MP_TAC</a>(<a s=296>SET_RULE</a> <t>`(s:A-&gt;bool) <a s=95>SUBSET</a> s' <a s=27>/\</a> (t:A-&gt;bool) <a s=95>SUBSET</a> t' <a s=7>==&gt;</a> <a s=153>DISJOINT</a> s' t' <a s=7>==&gt;</a> <a s=153>DISJOINT</a> s t`</t>) <a s=10>THEN</a>
+    <a s=48>CONJ_TAC</a> <a s=10>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=292>IMAGE_SUBSET</a> <a s=10>THEN</a>
+    <a s=11>REWRITE_TAC</a>[<a s=74>SUBSET</a>; <a s=293>IN_CBALL_0</a>; <a s=106>IN_BALL_0</a>] <a s=10>THEN</a> <m c=7>REAL_ARITH_TAC</m>;
+    <a s=8>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=10>THEN</a>
+    <a s=125>UNDISCH_TAC</a> <t>`<a s=5>!</a><v>i</v>. <v>i</v> <a s=26>IN</a> <a s=249>ev_index</a> (ev:(A)rfs_event)
+                     <a s=7>==&gt;</a> <a s=96>IMAGE</a> (<a s=253>ev_capp</a> ev <v>i</v>) (<a s=256>cball</a> (<a s=98>vec</a> 0,<m c=0>&amp;</m>1)) <a s=95>SUBSET</a> <a s=248>ev_disc</a> ev <a s=27>/\</a>
+                         <a s=153>DISJOINT</a> (<a s=96>IMAGE</a> (<a s=254>ev_capm</a> ev <v>i</v>) (<a s=256>cball</a> (<a s=98>vec</a> 0,<m c=0>&amp;</m>1))) (<a s=248>ev_disc</a> ev)`</t> <a s=10>THEN</a>
+    <a s=67>DISCH_THEN</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`i:num`</t>) <a s=10>THEN</a>
+    <a s=38>FIRST_X_ASSUM</a>(<a s=29>MP_TAC</a> <a s=40>o</a> <a s=68>SPEC</a> <t>`i:num`</t> <a s=40>o</a>
+      <a s=131>check</a> (<k>fun</k> th -&gt; <a s=132>can</a> (<a s=133>find_term</a> ((=) <t>`<a s=16>topspace</a>(<a s=247>ev_ztop</a> (ev:(A)rfs_event))`</t>)) (<a s=134>concl</a> <a href="#L783">th</a>) &amp;&amp;
+                       <a s=255>is_forall</a>(<a s=134>concl</a> <a href="#L783">th</a>))) <a s=10>THEN</a>
+    <a s=32>ASM_REWRITE_TAC</a>[] <a s=10>THEN</a> <a s=20>SET_TAC</a>[]]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[830,""],[1200,"../../hol-light/tactics.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1181,"../../hol-light/meson.ml.html"],[1176,"../../hol-light/lib.ml.html"],[1158,"../../hol-light/equal.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1103,"poincare_statement.ml.html"],[204,"pc_mfd_diff.ml.html"],[1198,"../../hol-light/smt.ml.html"],[202,"pc_mfd_cut.ml.html"],[216,"pc_mfd_maps.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1173,"../../hol-light/int.ml.html"],[1151,"../../hol-light/calc_rat.ml.html"],[1192,"../../hol-light/realarith.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1154,"../../hol-light/class.ml.html"],[1146,"../../hol-light/basics.ml.html"],[1160,"../../hol-light/fusion.ml.html"],[1191,"../../hol-light/real.ml.html"],[1157,"../../hol-light/drule.ml.html"],[1127,"../../hol-light/Multivariate/convex.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1004,"pc_rfs_history.ml.html"],[1175,"../../hol-light/iterate.ml.html"],[1185,"../../hol-light/nums.ml.html"],[1202,"../../hol-light/theorems.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,21,0],[4,907,115],[5,244,70],[6,5441,2688],[5,159,69],[4,183,16],[4,518,65],[4,134,8],[7,666,55],[6,5440,498],[6,2213,282],[4,688,89],[4,705,92],[6,89,2667],[4,249,32],[4,134,9],[4,319,43],[8,334,54],[4,177,14],[6,79,9],[4,472,62],[4,451,59],[4,432,57],[8,39,680],[5,98,68],[9,979,70],[4,446,58],[5,294,36],[6,102,12],[7,675,59],[3,40,1],[6,13306,2730],[6,156,2668],[5,429,74],[6,14771,2735],[4,698,91],[4,473,63],[10,28,7],[7,640,44],[10,20,3],[11,373,43],[8,374,59],[6,14770,1233],[8,63,4],[4,474,64],[4,538,67],[4,350,46],[11,333,39],[4,582,73],[6,15167,1281],[6,14004,1193],[3,59,2],[12,1556,379],[13,79,13],[6,26063,1946],[6,26038,1943],[14,57,3],[3,72,3],[6,6723,2696],[8,134,696],[4,273,38],[6,6722,627],[6,6715,626],[8,402,64],[4,639,79],[5,249,31],[4,762,100],[6,14923,1253],[4,642,80],[4,671,85],[8,1418,249],[8,116,15],[5,326,71],[6,14959,1257],[8,94,687],[7,644,46],[6,14964,1258],[8,186,32],[15,1875,62],[6,15118,1276],[8,190,33],[3,109,4],[16,27,11],[8,103,690],[16,18,9],[16,22,10],[6,428,2671],[16,26,2],[17,51,3],[11,57,5],[6,523,74],[3,133,5],[8,117,692],[8,145,698],[18,427,2519],[19,87,1241],[20,87,568],[1,397,242],[8,91,686],[16,59,4],[8,297,51],[8,182,31],[8,225,39],[18,455,73],[9,981,71],[21,557,40],[22,536,31],[22,690,33],[20,75,564],[23,274,273],[6,44795,2797],[20,78,565],[1,1767,256],[23,278,274],[3,142,6],[17,25,42],[1,1783,261],[12,62,375],[19,411,1243],[5,373,72],[4,276,39],[11,371,42],[4,458,60],[17,24,0],[24,165,18],[4,544,68],[21,617,43],[5,263,32],[10,95,20],[10,93,19],[25,259,27],[26,492,52],[4,550,69],[12,58,374],[20,173,577],[1,1779,260],[12,65,376],[19,80,1240],[7,738,76],[19,443,97],[27,769,160],[27,634,135],[19,510,111],[20,130,572],[23,146,271],[12,54,373],[4,404,53],[21,645,47],[27,1016,201],[3,173,7],[8,123,694],[4,620,75],[4,244,31],[4,285,40],[5,152,16],[10,67,15],[28,501,17],[7,748,79],[4,259,34],[4,337,45],[11,66,7],[8,122,17],[8,45,1],[8,174,29],[6,14969,1259],[6,13322,1155],[7,732,73],[6,696,102],[8,97,688],[6,478,67],[6,568,81],[6,15054,1269],[6,545,78],[6,1182,163],[8,398,63],[6,1138,156],[6,1236,170],[26,541,57],[6,1076,2674],[6,1085,146],[16,53,3],[17,82,49],[17,81,7],[17,70,5],[5,136,14],[21,566,41],[27,101,13],[5,163,19],[4,192,19],[3,312,8],[17,71,47],[18,1240,2525],[6,14062,1196],[18,24,2516],[6,13452,1167],[18,1245,173],[3,325,9],[6,14767,2734],[4,407,54],[6,14886,1249],[8,38,0],[3,332,10],[17,77,48],[17,76,6],[29,2275,207],[6,14934,1254],[8,253,45],[18,601,101],[3,348,11],[8,2017,706],[20,105,570],[23,49,270],[19,2659,1253],[7,766,80],[30,71,71],[30,68,70],[8,2743,708],[8,198,35],[30,354,34],[8,2745,371],[8,178,30],[5,77,67],[30,87,18],[30,91,19],[26,559,60],[24,16,0],[5,426,73],[23,372,64],[8,2286,330],[8,1507,260],[8,2758,374],[8,3424,465],[8,2423,345],[8,2762,375],[8,3420,464],[20,2190,493],[20,2159,492],[8,2063,311],[20,2192,494],[3,438,12],[6,13309,1152],[6,14838,1243],[3,494,13],[31,129,58],[31,53,47],[31,57,49],[31,45,43],[31,128,21],[31,55,48],[31,47,44],[31,49,45],[31,51,46],[25,330,42],[18,438,2520],[5,124,13],[18,475,78],[8,2075,313],[6,14974,1260],[6,14913,1252],[24,171,19],[24,371,52],[6,14781,1235],[4,180,15],[3,599,14],[31,160,59],[31,71,50],[31,81,55],[31,75,52],[32,1322,350],[32,19,341],[23,334,57],[31,77,53],[31,159,22],[33,165,21],[32,1839,186],[23,322,55],[25,327,40],[33,69,36],[31,79,54],[31,73,51],[20,122,571],[1,1764,255],[23,842,281],[19,2662,1254],[34,91,14],[3,664,15],[16,21,1],[3,672,16],[3,680,17],[8,991,185],[18,459,74],[8,876,161],[8,261,47],[8,350,55],[5,103,12]];window.HOLDOC_SETS=[[99,100],[108,109,110],[111,112,113],[114,115,116],[119,120],[137,138,139],[146,147,148],[188,189],[213,214,215],[262,263],[283,284,285,286]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

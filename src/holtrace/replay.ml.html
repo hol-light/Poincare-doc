@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>holtrace/replay.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">holtrace/replay.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/holtrace/replay.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (10)</summary><ul class="outline"><li class="k-value"><a href="#L28" title="ht_ahash">ht_ahash</a></li>
+<li class="k-value"><a href="#L36" title="ht_table">ht_table</a></li>
+<li class="k-value"><a href="#L37" title="ht_linked">ht_linked</a></li>
+<li class="k-value"><a href="#L45" title="ht_collect">ht_collect</a></li>
+<li class="k-value"><a href="#L52" title="ht_restore">ht_restore</a></li>
+<li class="k-value"><a href="#L60" title="ht_traces">ht_traces</a></li>
+<li class="k-value"><a href="#L63" title="ht_wait">ht_wait</a></li>
+<li class="k-value"><a href="#L68" title="ht_univ_of_tyvar">ht_univ_of_tyvar</a></li>
+<li class="k-value"><a href="#L71" title="ht_check">ht_check</a></li>
+<li class="k-value"><a href="#L81" title="ht_moise">ht_moise</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">Multivariate/cauchy.ml</a></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">Multivariate/lpspaces.ml</a></li><li><a href="../../hol-light/100/green.ml.html">100/green.ml</a></li><li><a href="../src/poincare_statement.ml.html">src/poincare_statement.ml</a></li><li><a href="../src/pc_interfaces.ml.html">src/pc_interfaces.ml</a></li></ul></details>
+<details><summary>Loaded by (0)</summary><ul></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="85"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* HOLTrace replay of all parts in ONE session of the replay copy of HOL     *)</c>
+<c>(* Light (HOLTrace's plain install, kernel files unchanged, plus link.patch). *)</c>
+<c>(* Run in the repository root with HT_TRACES set to the trace files in part   *)</c>
+<c>(* order (part 0 first); holtrace/run_holtrace.sh does this.                  *)</c>
+<c>(*                                                                            *)</c>
+<c>(* The base library and the human-readable statement files are loaded first. *)</c>
+<c>(* Each restore then MATCHES every constant of the trace that already exists  *)</c>
+<c>(* (the kernel checks that the definitions are alpha-equivalent), so the      *)</c>
+<c>(* restored theorems are about exactly the constants of those files.  A stub  *)</c>
+<c>(* axiom of a part (see link_prelude.ml) is matched with the theorem of the   *)</c>
+<c>(* same statement restored from an earlier part; no axiom is created.         *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="../../hol-light/Multivariate/cauchy.ml.html"><g>"Multivariate/cauchy.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/Multivariate/lpspaces.ml.html"><g>"Multivariate/lpspaces.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/100/green.ml.html"><g>"100/green.ml"</g></a>;;
+<a s=1>loadt</a> <a href="../src/poincare_statement.ml.html"><g>"src/poincare_statement.ml"</g></a>;;
+<a s=1>loadt</a> <a href="../src/pc_interfaces.ml.html"><g>"src/pc_interfaces.ml"</g></a>;;
+Printf.printf <g>"PRE_RESTORE cpu=%.0f axioms=%d\n%!"</g> (Sys.time()) (List.length (<a s=2>axioms</a>()));;
+
+<c>(* The table is keyed by a hash that ignores the names of bound variables:  *)</c>
+<c>(* the parser names the bound variable of a set comprehension by a counter,  *)</c>
+<c>(* so the same statement parsed in two sessions can differ in those names.   *)</c>
+<c>(* A stub axiom is matched only by a theorem whose statement is the same up  *)</c>
+<c>(* to the names of bound variables (aconv); ALPHA then gives a theorem with  *)</c>
+<c>(* exactly the statement of the axiom line.                                  *)</c>
+<k>let</k> <k>rec</k> <d s=3>ht_ahash</d> bvs tm =
+  <k>if</k> <a s=4>is_var</a> <a href="#L28">tm</a> <k>then</k>
+    (<k>try</k> 2 * <a s=5>index</a> <a href="#L28">tm</a> <a href="#L28">bvs</a> + 1 <k>with</k> Failure _ -&gt; 2 * Hashtbl.hash (fst (<a s=6>dest_var</a> <a href="#L28">tm</a>)))
+  <k>else</k> <k>if</k> <a s=7>is_const</a> <a href="#L28">tm</a> <k>then</k> 2 * Hashtbl.hash (fst (<a s=8>dest_const</a> <a href="#L28">tm</a>))
+  <k>else</k> <k>if</k> <a s=9>is_comb</a> <a href="#L28">tm</a> <k>then</k>
+    <k>let</k> f, x = <a s=10>dest_comb</a> <a href="#L28">tm</a> <k>in</k> (31 * <a s=3>ht_ahash</a> <a href="#L28">bvs</a> <a href="#L33">f</a> + 17 * <a s=3>ht_ahash</a> <a href="#L28">bvs</a> x + 3) <k>land</k> max_int
+  <k>else</k> <k>let</k> v, b = <a s=11>dest_abs</a> <a href="#L28">tm</a> <k>in</k> (13 * <a s=3>ht_ahash</a> (<a href="#L34">v</a> :: <a href="#L28">bvs</a>) <a s=12>b</a> + 5) <k>land</k> max_int;;
+
+<k>let</k> <d s=13>ht_table</d> = (Hashtbl.create 1000000 : (int, thm) Hashtbl.t);;
+<k>let</k> <d s=14>ht_linked</d> = ref 0;;
+holtrace_link_hook := (<k>fun</k> t -&gt;
+  <k>try</k> <k>let</k> th = List.find (<k>fun</k> <m c=0>th</m> -&gt; <a s=28>hyp</a> <m c=0>th</m> = [] &amp;&amp; <a s=29>aconv</a> (<a s=30>concl</a> <m c=0>th</m>) t)
+                         (Hashtbl.find_all <a s=13>ht_table</a> (<a s=3>ht_ahash</a> [] t)) <k>in</k>
+      incr <a s=14>ht_linked</a>;
+      Some (<k>if</k> <a s=30>concl</a> <m c=0>th</m> = t <k>then</k> <m c=0>th</m> <k>else</k> <a s=31>EQ_MP</a> (<a s=32>ALPHA</a> (<a s=30>concl</a> <m c=0>th</m>) t) <m c=0>th</m>)
+  <k>with</k> Not_found -&gt; (Printf.printf <g>"LINK_FAILED %s\n%!"</g> (<a s=33>string_of_term</a> t); None));;
+
+<k>let</k> <d s=34>ht_collect</d> () =
+  <k>let</k> <k>rec</k> go k =
+    <k>match</k> (<k>try</k> Some (holtrace_restore_name2thm (Printf.sprintf <g>"HTLINK_%d"</g> <a href="#L46">k</a>)) <k>with</k> Not_found -&gt; None) <k>with</k>
+    | Some th -&gt; Hashtbl.add <a s=13>ht_table</a> (<a s=3>ht_ahash</a> [] (<a s=30>concl</a> <a href="#L48">th</a>)) <a href="#L48">th</a>; <a href="#L46">go</a> (<a href="#L46">k</a> + 1)
+    | None -&gt; <a href="#L46">k</a> - 1 <k>in</k>
+  <a href="#L46">go</a> 1;;
+
+<k>let</k> <d s=35>ht_restore</d> f =
+  <a s=14>ht_linked</a> := 0;
+  holtrace_restore_worker (<k>fun</k> () -&gt; 0.0) <k>false</k> <k>true</k> <k>true</k> [] <a href="#L52">f</a>;
+  <k>let</k> n = <a s=34>ht_collect</a> () <k>in</k>
+  Printf.printf <g>"RESTORED %s theorems_for_later_parts=%d stub_axioms_linked=%d axioms=%d cpu=%.0f\n%!"</g>
+    <a href="#L52">f</a> <a href="#L55">n</a> !<a s=14>ht_linked</a> (List.length (<a s=2>axioms</a>())) (Sys.time());
+  Gc.compact ();;
+
+<k>let</k> <d s=36>ht_traces</d> = List.filter (<k>fun</k> s -&gt; <a href="#L60">s</a> &lt;&gt; <g>""</g>) (String.split_on_char ' ' (Sys.getenv <g>"HT_TRACES"</g>));;
+<c>(* With HT_WAIT set, each trace is restored once the file TRACE.done exists, *)</c>
+<c>(* so the replay can run while later parts are still being traced.          *)</c>
+<k>let</k> <d s=37>ht_wait</d> f =
+  <k>if</k> Sys.getenv_opt <g>"HT_WAIT"</g> &lt;&gt; None <k>then</k>
+    <k>while</k> not (Sys.file_exists (<a href="#L63">f</a> ^ <g>".done"</g>)) <k>do</k> ignore (Sys.command <g>"sleep 60"</g>) <k>done</k>;;
+List.iter (<k>fun</k> f -&gt; <a s=37>ht_wait</a> f; <a s=35>ht_restore</a> f) <a s=36>ht_traces</a>;;
+
+<k>let</k> <d s=38>ht_univ_of_tyvar</d> tm =
+  <a s=7>is_const</a> <a href="#L68">tm</a> &amp;&amp; fst(<a s=8>dest_const</a> <a href="#L68">tm</a>) = <g>"UNIV"</g> &amp;&amp;
+  (<k>match</k> <a s=39>dest_type</a>(<a s=40>type_of</a> <a href="#L68">tm</a>) <k>with</k> <g>"fun"</g>,[a;b] -&gt; <a s=41>is_vartype</a> <a href="#L70">a</a> &amp;&amp; <a href="#L70">b</a> = <a s=42>bool_ty</a> | _ -&gt; <k>false</k>);;
+<k>let</k> <d s=43>ht_check</d> (name,stmt) =
+  <k>let</k> th = holtrace_restore_name2thm <a href="#L71">name</a> <k>in</k>
+  <k>let</k> ok = <k>try</k> <k>let</k> c,u = <a s=10>dest_comb</a>(<a s=30>concl</a> <a href="#L72">th</a>) <k>in</k>
+               <a s=7>is_const</a> <a href="#L73">c</a> &amp;&amp; fst(<a s=8>dest_const</a> <a href="#L73">c</a>) = <a href="#L71">stmt</a> &amp;&amp; <a s=38>ht_univ_of_tyvar</a> u
+           <k>with</k> Failure _ -&gt; <k>false</k> <k>in</k>
+  Printf.printf <g>"RESTORED_CHECK %s hyps=%d concl_is_%s_at_a_type_variable=%b\n%!"</g>
+    <a href="#L71">name</a> (List.length (<a s=28>hyp</a> <a href="#L72">th</a>)) <a href="#L71">stmt</a> <a href="#L73">ok</a>;;
+List.iter <a s=43>ht_check</a> [<g>"POINCARE_TOP"</g>,<g>"POINCARE_STATEMENT"</g>;
+                    <g>"POINCARE_SMOOTH"</g>,<g>"POINCARE_SMOOTH_STATEMENT"</g>;
+                    <g>"POINCARE_EMBEDDED"</g>,<g>"POINCARE_EMBEDDED_STATEMENT"</g>];;
+<k>let</k> <d s=44>ht_moise</d> = holtrace_restore_name2thm <g>"MOI_SST_HEADLINE"</g>;;
+Printf.printf <g>"RESTORED_CHECK MOI_SST_HEADLINE hyps=%d concl=%s\n%!"</g>
+  (List.length (<a s=28>hyp</a> <a s=44>ht_moise</a>)) (<a s=33>string_of_term</a> (<a s=30>concl</a> <a s=44>ht_moise</a>));;
+List.iter (<k>fun</k> <m c=0>th</m> -&gt; print_string (<g>"AXIOM "</g> ^ <a s=33>string_of_term</a> (<a s=30>concl</a> <m c=0>th</m>) ^ <g>"\n"</g>)) (<a s=2>axioms</a>());;
+print_string <g>"REPLAY_DONE\n"</g>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1160,"../../hol-light/fusion.ml.html"],[10,""],[1176,"../../hol-light/lib.ml.html"],[1200,"../../hol-light/tactics.ml.html"],[1175,"../../hol-light/iterate.ml.html"],[1143,"../../hol-light/Multivariate/transcendentals.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1121,"../../hol-light/Library/products.ml.html"],[1116,"../../hol-light/Library/grouptheory.ml.html"],[1158,"../../hol-light/equal.ml.html"],[1189,"../../hol-light/printer.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[0,113,11],[1,573,63],[2,28,0],[1,245,20],[3,265,47],[1,279,28],[1,247,21],[1,282,29],[1,251,23],[1,285,30],[1,288,31],[4,982,124],[2,36,1],[2,37,2],[5,1992,204],[5,2849,315],[6,2525,311],[6,2533,312],[7,2065,329],[8,1786,248],[8,10490,1214],[9,24230,1971],[9,25162,2035],[10,352,46],[10,667,97],[10,1071,155],[11,1177,141],[1,490,51],[1,669,73],[1,492,52],[1,545,58],[12,72,8],[13,749,71],[2,45,3],[2,52,4],[2,60,5],[2,63,6],[2,68,7],[1,154,7],[1,234,19],[1,170,10],[1,195,13],[2,71,8],[2,81,9]];window.HOLDOC_SETS=[[15,16,17,18,19,20,21,22,23,24,25,26,27]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

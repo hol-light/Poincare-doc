@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_geo_iface.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_geo_iface.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_geo_iface.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (0)</summary><ul class="outline"></ul></details>
+<details open><summary>Loads (25)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="pc_geo_defs.ml.html">src/pc_geo_defs.ml</a></li><li><a href="pc_ode_defs.ml.html">src/pc_ode_defs.ml</a></li><li><a href="pc_geo_cover.ml.html">src/pc_geo_cover.ml</a></li><li><a href="pc_geo_local.ml.html">src/pc_geo_local.ml</a></li><li><a href="pc_geo_max.ml.html">src/pc_geo_max.ml</a></li><li><a href="pc_geo_flow.ml.html">src/pc_geo_flow.ml</a></li><li><a href="pc_geo_covd.ml.html">src/pc_geo_covd.ml</a></li><li><a href="pc_geo_param.ml.html">src/pc_geo_param.ml</a></li><li><a href="pc_geo_gauss.ml.html">src/pc_geo_gauss.ml</a></li><li><a href="pc_geo_dist.ml.html">src/pc_geo_dist.ml</a></li><li><a href="pc_cmp_comm.ml.html">src/pc_cmp_comm.ml</a></li><li><a href="pc_geo_hr.ml.html">src/pc_geo_hr.ml</a></li><li><a href="pc_cmp_gfacts.ml.html">src/pc_cmp_gfacts.ml</a></li><li><a href="pc_geo_par.ml.html">src/pc_geo_par.ml</a></li><li><a href="pc_geo_jacobi.ml.html">src/pc_geo_jacobi.ml</a></li><li><a href="pc_geo_lisom.ml.html">src/pc_geo_lisom.ml</a></li><li><a href="pc_geo_s3.ml.html">src/pc_geo_s3.ml</a></li><li><a href="pc_cmp_min.ml.html">src/pc_cmp_min.ml</a></li><li><a href="pc_geo_kh.ml.html">src/pc_geo_kh.ml</a></li><li><a href="pc_geo_inj.ml.html">src/pc_geo_inj.ml</a></li><li><a href="pc_geo_conj.ml.html">src/pc_geo_conj.ml</a></li><li><a href="pc_geo_normal.ml.html">src/pc_geo_normal.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_p2b_flatg.ml.html">src/pc_p2b_flatg.ml</a></li><li><a href="pc_p2b_kfl.ml.html">src/pc_p2b_kfl.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="308"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* pc_geo_iface: the API of the geodesics layer.  This file loads the units  *)</c>
+<c>(* that prove its names, so that dependents load pc_geo_iface for the whole  *)</c>
+<c>(* layer; the comments below list each name with the unit that proves it.    *)</c>
+<c>(* Where the names are proved: GEO_LOCAL_HOMEO_SC_BIJECTIVE (pc_geo_cover,   *)</c>
+<c>(* from pc_top_cover), GEO_MANIFOLD_LOCALLY_PATH_CONNECTED and               *)</c>
+<c>(* GEO_BIJECTIVE_LOCAL_DIFFEO (pc_mfd_diff), the names of the sections       *)</c>
+<c>(* pc_geo_local, pc_geo_max, pc_geo_flow, pc_geo_covd, pc_geo_param,         *)</c>
+<c>(* pc_geo_gauss, pc_geo_dist and pc_geo_hr (those units; pc_geo_dist proves  *)</c>
+<c>(* four of its six names), MFD_COVD_COMMUTATOR (pc_cmp_comm) and             *)</c>
+<c>(* MFD_PARALLEL_INNER, MFD_JACOBI_LINEAR, MFD_JACOBI_TANGENTIAL              *)</c>
+<c>(* (pc_cmp_gfacts), MFD_PARALLEL_EXISTS_UNIQUE (pc_geo_par),                 *)</c>
+<c>(* MFD_JACOBI_EXISTS_UNIQUE (pc_geo_jacobi), the variation and d(exp)        *)</c>
+<c>(* theorems (pc_geo_jvar), constant curvature (pc_geo_const) and local       *)</c>
+<c>(* isometries, Cartan, MFD_INJ_BALL_MONO (pc_geo_lisom), the round 3-sphere  *)</c>
+<c>(* (pc_geo_s3), MFD_MINIMIZING_IMP_GEODESIC (pc_cmp_min) and the             *)</c>
+<c>(* Killing-Hopf theorem (pc_geo_kh), injectivity radius (pc_geo_inj),        *)</c>
+<c>(* conjugate points (pc_geo_conj) and Gaussian normal coordinates            *)</c>
+<c>(* (pc_geo_normal).  The ODE names used in MFD_GEODESIC_SPRAY come from      *)</c>
+<c>(* pc_ode_defs.ml (definitions only).                                        *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="pc_geo_defs.ml.html"><g>"src/pc_geo_defs.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_ode_defs.ml.html"><g>"src/pc_ode_defs.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_cover.ml.html"><g>"src/pc_geo_cover.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_local.ml.html"><g>"src/pc_geo_local.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_max.ml.html"><g>"src/pc_geo_max.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_flow.ml.html"><g>"src/pc_geo_flow.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_covd.ml.html"><g>"src/pc_geo_covd.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_param.ml.html"><g>"src/pc_geo_param.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_gauss.ml.html"><g>"src/pc_geo_gauss.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_dist.ml.html"><g>"src/pc_geo_dist.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_cmp_comm.ml.html"><g>"src/pc_cmp_comm.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_hr.ml.html"><g>"src/pc_geo_hr.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_cmp_gfacts.ml.html"><g>"src/pc_cmp_gfacts.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_par.ml.html"><g>"src/pc_geo_par.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_jacobi.ml.html"><g>"src/pc_geo_jacobi.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_lisom.ml.html"><g>"src/pc_geo_lisom.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_s3.ml.html"><g>"src/pc_geo_s3.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_cmp_min.ml.html"><g>"src/pc_cmp_min.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_kh.ml.html"><g>"src/pc_geo_kh.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_inj.ml.html"><g>"src/pc_geo_inj.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_conj.ml.html"><g>"src/pc_geo_conj.ml"</g></a>;;
+<a s=0>needs</a> <a href="pc_geo_normal.ml.html"><g>"src/pc_geo_normal.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_local.  Chart level: the geodesic equation is chart independent   *)</c>
+<c>(* (pc_lrg naturality LCHRISTOFFEL_PULLBACK), local existence, uniqueness,  *)</c>
+<c>(* smoothness (the ODE package, pc_ode_vf), constant speed,                 *)</c>
+<c>(* reparametrization, the ODE link with the spray, the flat teeth test.     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_GEODESIC_CHART_TRANS: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_CONST: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_SUBINTERVAL: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_EXISTS_LOCAL: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_UNIQUE: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_VEL_CHART: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_SMOOTH: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_SPEED: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_AFFINE: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* A geodesic, read in a chart c along a time segment inside the chart, is  *)</c>
+<c>(* the flow of the spray of the chart metric (ODE package, autonomous form). *)</c>
+
+<c>(* MFD_GEODESIC_SPRAY: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* Teeth tests: in flat real^N geodesics are the affine lines, exp_x v = x+v *)</c>
+
+<c>(* MFD_GEODESIC_EUCLIDEAN: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_EUCLIDEAN: proved in pc_geo_local.ml (loaded above). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_max.  Maximal geodesics (Hausdorff: no branching), group and       *)</c>
+<c>(* rescaling laws, the link with the C^1 curves and lengths of the pc_grg    *)</c>
+<c>(* units.                                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_GEO_MAXINT_OUTSIDE: proved in pc_geo_max.ml (loaded above). *)</c>
+
+<c>(* MFD_GEO_MAXIMAL: proved in pc_geo_max.ml (loaded above). *)</c>
+
+<c>(* MFD_GEO_MAXIMAL_UNIQUE: proved in pc_geo_max.ml (loaded above). *)</c>
+
+<c>(* MFD_GEO_SHIFT: proved in pc_geo_max.ml (loaded above). *)</c>
+
+<c>(* MFD_GEO_RESCALE: proved in pc_geo_max.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_C1_CURVE: proved in pc_geo_max.ml (loaded above). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_flow.  The exponential map: domain, smoothness (jointly on the     *)</c>
+<c>(* tangent bundle, in chart coordinates), d(exp_x) at 0, normal and         *)</c>
+<c>(* uniformly normal neighbourhoods (inverse function theorem), the escape    *)</c>
+<c>(* lemma and geodesic completeness of compact manifolds.                     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_EXP_DOM: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_RADIAL: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_SMOOTH: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_CHART_SMOOTH: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_DIFFERENTIAL_ZERO: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_LOCAL_DIFFEO: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_UNIFORMLY_NORMAL: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_GEO_ESCAPE: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_COMPACT_GEO_COMPLETE: proved in pc_geo_flow.ml (loaded above). *)</c>
+
+<c>(* MFD_LOCAL_PARAM: proved in pc_geo_param.ml (loaded above). *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_covd.  Covariant derivative along curves: chart form, metric      *)</c>
+<c>(* compatibility, geodesics have parallel velocity, the symmetry lemma for  *)</c>
+<c>(* two-parameter maps (torsion freeness).                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_COVD_CHART: proved in pc_geo_covd.ml (loaded above). *)</c>
+
+<c>(* MFD_COVD_METRIC: proved in pc_geo_covd.ml (loaded above). *)</c>
+
+<c>(* MFD_GEODESIC_VEL_PARALLEL: proved in pc_geo_covd.ml (loaded above). *)</c>
+
+<c>(* D_s d_t f = D_t d_s f for a map f(s,t), smooth in every chart.           *)</c>
+
+<c>(* MFD_COVD_SYMMETRY: proved in pc_geo_covd.ml (loaded above). *)</c>
+
+<c>(* D_s D_t Z - D_t D_s Z = R(f_s,f_t) Z (proved in pc_cmp_comm.ml, a unit
+   on top of pc_geo_covd). *)</c>
+
+<c>(* MFD_COVD_COMMUTATOR: proved in pc_cmp_comm.ml (loaded above). *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_jacobi.  Parallel transport and Jacobi fields along geodesics     *)</c>
+<c>(* (linear ODE in charts, ODE_LINEAR_INTERVAL), the Jacobi equation for     *)</c>
+<c>(* variations through geodesics (MT p. 12), d(exp) by Jacobi fields         *)</c>
+<c>(* (MT p. 14-15), the Gauss lemma, conjugate points and singular exp.        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_PARALLEL_EXISTS_UNIQUE: proved in pc_geo_par.ml (loaded above). *)</c>
+
+<c>(* MFD_PARALLEL_INNER: proved in pc_cmp_gfacts.ml (loaded above). *)</c>
+
+<c>(* MFD_JACOBI_EXISTS_UNIQUE: proved in pc_geo_jacobi.ml (loaded above). *)</c>
+
+<c>(* MFD_JACOBI_LINEAR: proved in pc_cmp_gfacts.ml (loaded above). *)</c>
+
+<c>(* MFD_JACOBI_TANGENTIAL: proved in pc_cmp_gfacts.ml (loaded above). *)</c>
+
+<c>(* The variation field of a smooth family of geodesics is a Jacobi field.   *)</c>
+
+<c>(* MFD_GEODESIC_VARIATION_JACOBI: proved in pc_geo_jvar.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_DIFFERENTIAL_JACOBI: proved in pc_geo_jvar.ml (loaded above). *)</c>
+
+<c>(* MFD_GAUSS_LEMMA: proved in pc_geo_gauss.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_SINGULAR_CONJUGATE: proved in pc_geo_conj.ml (loaded above). *)</c>
+
+<c>(* Teeth tests: no conjugate points in flat space; antipodal points of the   *)</c>
+<c>(* round S^3 are conjugate along great circles (the definition has content). *)</c>
+
+<c>(* MFD_NOT_CONJUGATE_EUCLIDEAN: proved in pc_geo_conj.ml (loaded above). *)</c>
+
+<c>(* MFD_CONJUGATE_SPHERE3_PI: proved in pc_geo_s3.ml (loaded above). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_dist.  Exponential map and distance: geodesic balls are metric    *)</c>
+<c>(* balls, radial geodesics minimize, geodesics locally minimize, Gaussian   *)</c>
+<c>(* normal coordinates; minimizing constant-speed curves are geodesics.      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_EXP_DIST: proved in pc_geo_dist.ml (loaded above) *)</c>
+
+<c>(* MFD_EXP_BALL: proved in pc_geo_dist.ml (loaded above) *)</c>
+
+<c>(* MFD_GEODESIC_LOCALLY_MINIMIZING: proved in pc_geo_dist.ml (loaded above) *)</c>
+
+<c>(* MFD_NORMAL_CHART: proved in pc_geo_normal.ml (loaded above). *)</c>
+
+<c>(* MFD_MINIMIZING_IMP_GEODESIC: proved in pc_cmp_min.ml (loaded above). *)</c>
+
+<c>(* Equality case of MFD_EXP_DIST (pc_geo_dist). *)</c>
+
+<c>(* MFD_EXP_DIST_EQUALITY: proved in pc_geo_dist.ml (loaded above) *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_hr.  Hopf-Rinow (MT Thm 1.18 and the standard equivalences) and   *)</c>
+<c>(* minimizing geodesics.                                                     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_EXP_TOTAL_MINIMIZING: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+<c>(* MFD_COMPLETE_GEO_COMPLETE: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+<c>(* MFD_HOPF_RINOW: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+<c>(* MFD_HOPF_RINOW_POINT: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+<c>(* MFD_COMPLETE_MINIMIZING_GEODESIC: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+<c>(* MFD_COMPLETE_EXP_ONTO: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+<c>(* Local Hopf-Rinow (pc_geo_hr). *)</c>
+
+<c>(* MFD_LOCAL_HOPF_RINOW: proved in pc_geo_hr.ml (loaded above) *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_inj.  Injectivity radius: monotonicity, closure under increasing   *)</c>
+<c>(* unions, uniform positivity on compact manifolds, comparison with the      *)</c>
+<c>(* intrinsic radius (injectivity of exp_x only, as in the Lean formalization *)</c>
+<c>(* qinz1yang/differential-geometry).                                         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_INJ_BALL_MONO: proved in pc_geo_lisom.ml (loaded above). *)</c>
+
+<c>(* MFD_INJ_BALL_SUP: proved in pc_geo_inj.ml (loaded above). *)</c>
+
+<c>(* MFD_INJRAD_COMPACT: proved in pc_geo_inj.ml (loaded above). *)</c>
+
+<c>(* MFD_INJRAD_LE_INTRINSIC: proved in pc_geo_inj.ml (loaded above). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_cover.  General topology: manifolds are locally path connected    *)</c>
+<c>(* (proved in pc_mfd_diff); a local homeomorphism from a compact Hausdorff  *)</c>
+<c>(* path-connected space to a Hausdorff simply connected space is a          *)</c>
+<c>(* bijection (proved in pc_geo_cover, from pc_top_cover); a bijective local *)</c>
+<c>(* diffeomorphism is a diffeomorphism (proved in pc_mfd_diff).              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* GEO_MANIFOLD_LOCALLY_PATH_CONNECTED: proved in pc_mfd_diff.ml (loaded via pc_geo_defs). *)</c>
+
+<c>(* GEO_LOCAL_HOMEO_SC_BIJECTIVE: proved in pc_geo_cover.ml (loaded above). *)</c>
+
+<c>(* GEO_BIJECTIVE_LOCAL_DIFFEO: proved in pc_mfd_diff.ml (loaded via pc_geo_defs). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_const.  Constant curvature, local isometries, Cartan's lemma.     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* MFD_SECTIONAL_CONST_RIEMANN: proved in pc_geo_const.ml (loaded above). *)</c>
+
+<c>(* MFD_JACOBI_CONST1: proved in pc_geo_const.ml (loaded above). *)</c>
+
+<c>(* MFD_EXP_DIFFERENTIAL_CONST1: proved in pc_geo_const.ml (loaded above). *)</c>
+
+<c>(* MFD_LOCAL_ISOMETRY_GEODESIC: proved in pc_geo_lisom.ml (loaded above). *)</c>
+
+<c>(* MFD_LOCAL_ISOMETRY_EXP: proved in pc_geo_lisom.ml (loaded above). *)</c>
+
+<c>(* MFD_LOCAL_ISOMETRY_RIGID: proved in pc_geo_lisom.ml (loaded above). *)</c>
+
+<c>(* MFD_CARTAN_CONST1: proved in pc_geo_lisom.ml (loaded above). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_s3.  The model: the round S^3 (sphere3_atlas, round3_metric of    *)</c>
+<c>(* pc_rf_basic) carries the metric induced from real^4, great circles are   *)</c>
+<c>(* geodesics, exp at q is explicit and maps the tangent ball of radius pi   *)</c>
+<c>(* diffeomorphically onto the sphere minus -q.                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* SPHERE3_ROUND_INDUCED: proved in pc_geo_s3.ml (loaded above). *)</c>
+
+<c>(* SPHERE3_GREAT_CIRCLE: proved in pc_geo_s3.ml (loaded above). *)</c>
+
+<c>(* SPHERE3_EXP: proved in pc_geo_s3.ml (loaded above). *)</c>
+
+<c>(* SPHERE3_EXP_BALL_PI: proved in pc_geo_s3.ml (loaded above). *)</c>
+
+<c>(* Teeth test of the injectivity radius: inj = pi on the round S^3.          *)</c>
+
+<c>(* MFD_INJRAD_SPHERE3: proved in pc_geo_s3.ml (loaded above). *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* pc_geo_kh.  Killing-Hopf in dimension 3 (MT Thm 1.11(2) for n = 3,       *)</c>
+<c>(* lambda = 1), compact case, by Cartan's lemma, rigidity and the covering  *)</c>
+<c>(* argument; the component form used for RFS_LISTED_SC_S3_STATEMENT (its     *)</c>
+<c>(* rfs_space_form case, with the body of rfs_space_form written out).        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* KILLING_HOPF_S3_ISOMETRY: proved in pc_geo_kh.ml (loaded above). *)</c>
+
+<c>(* KILLING_HOPF_S3: proved in pc_geo_kh.ml (loaded above). *)</c>
+
+<c>(* KILLING_HOPF_COMPONENT: proved in pc_geo_kh.ml (loaded above). *)</c>
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2]];window.HOLDOC_SETS=[];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

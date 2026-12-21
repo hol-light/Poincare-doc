@@ -1,0 +1,1 @@
+HOLDOC.defs(529,[["theorem","P2AE_UPTO_FROM_ON","|- !top atlas a b b' (g:real->A->real^3^3).\n        ricci_flow_on (top,atlas) a b g /\\ a < b' /\\ b' < b\n        ==> rfs_flow_upto (top,atlas) a b' g","src/pc_p2a_harn.ml:19"],["theorem","P2AE_REQ_HARNACK","|- !u:A->bool. P2C_REQ_HARNACK_STATEMENT u","src/pc_p2a_harn.ml:45"]]);

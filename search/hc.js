@@ -1,0 +1,1 @@
+HOLDOC.shard("hc",[["HC_SHIFTED_CONTINUOUS_ON","HC_SHIFTED_CONTINUOUS_ON","theorem","hol-light/100/green.ml.html#L3265","HOL Light: 100/green.ml"],["HCD_SHIFTED_CONTINUOUS_ON","HCD_SHIFTED_CONTINUOUS_ON","theorem","hol-light/100/green.ml.html#L3247","HOL Light: 100/green.ml"]]);

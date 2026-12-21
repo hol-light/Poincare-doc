@@ -1,0 +1,1 @@
+HOLDOC.defs(753,[["theorem","P2KC_KSOL_COMPACT_CANON_L_ROUTE","|- !w:B->bool. P2B_KSOL_COMPACT_CANON_L_ROUTE_STATEMENT w","src/pc_p2c_e994.ml:22"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(975,[["theorem","RFA_P2A_REQ_RLOWER","|- !u:A->bool. P2A_REQ_RLOWER_STATEMENT u","src/pc_rfa_screq.ml:22"],["theorem","RFA_P2C_REQ_SCALAR_MIN","|- !u:A->bool. P2C_REQ_SCALAR_MIN_STATEMENT u","src/pc_rfa_screq.ml:27"]]);

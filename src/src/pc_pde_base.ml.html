@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_pde_base.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_pde_base.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_pde_base.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (14)</summary><ul class="outline"><li class="k-definition"><a href="#L18" title="pde_index_lists">pde_index_lists</a></li>
+<li class="k-constant"><a href="#L19" title="pde_index_lists">pde_index_lists</a></li>
+<li class="k-definition"><a href="#L22" title="pde_st_smooth">pde_st_smooth</a></li>
+<li class="k-constant"><a href="#L23" title="pde_st_smooth">pde_st_smooth</a></li>
+<li class="k-definition"><a href="#L27" title="pde_upto">pde_upto</a></li>
+<li class="k-constant"><a href="#L28" title="pde_upto">pde_upto</a></li>
+<li class="k-definition"><a href="#L33" title="pde_upto_classical">pde_upto_classical</a></li>
+<li class="k-constant"><a href="#L34" title="pde_upto_classical">pde_upto_classical</a></li>
+<li class="k-theorem"><a href="#L49" title="PDE_MULTI_FINITE">PDE_MULTI_FINITE</a></li>
+<li class="k-theorem"><a href="#L66" title="PDE_INDEX_LISTS_FINITE">PDE_INDEX_LISTS_FINITE</a></li>
+<li class="k-theorem"><a href="#L71" title="PDE_INDEX_LISTS_NIL">PDE_INDEX_LISTS_NIL</a></li>
+<li class="k-theorem"><a href="#L75" title="PDE_INDEX_LISTS_MONO">PDE_INDEX_LISTS_MONO</a></li>
+<li class="k-theorem"><a href="#L84" title="PDE_UPTO_SMOOTH">PDE_UPTO_SMOOTH</a></li>
+<li class="k-theorem"><a href="#L106" title="PDE_UPTO_SUBINTERVAL">PDE_UPTO_SUBINTERVAL</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="poincare_statement.ml.html">src/poincare_statement.ml</a></li><li><a href="ns_smooth_elem.ml.html">src/ns_smooth_elem.ml</a></li></ul></details>
+<details><summary>Loaded by (4)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_pde_iface.ml.html">src/pc_pde_iface.ml</a></li><li><a href="pc_pde_seeley.ml.html">src/pc_pde_seeley.ml</a></li><li><a href="pc_pde_tdefs.ml.html">src/pc_pde_tdefs.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="122"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Unit pc_pde_base: generic space-time vocabulary of the PDE layer: index   *)</c>
+<c>(* lists of bounded length, smoothness of curried families                   *)</c>
+<c>(* u : real -&gt; real^N -&gt; real^K on sets of times and points, smoothness up   *)</c>
+<c>(* to an initial time (extension past it, as in ricci_flow_from) and its     *)</c>
+<c>(* classical form (all iterated partials extend continuously to the initial  *)</c>
+<c>(* time).  Basic facts.                                                      *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="poincare_statement.ml.html"><g>"src/poincare_statement.ml"</g></a>;;
+<a s=0>needs</a> <a href="ns_smooth_elem.ml.html"><g>"src/ns_smooth_elem.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* Index lists of length at most s with entries in 1..dimindex u.            *)</c>
+
+<k>let</k> <d s=3>pde_index_lists</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>pde_index_lists</d> (s:num) (u:N-&gt;bool) =
+    {l:(num)list | <a s=7>LENGTH</a> l <m c=1>&lt;=</m> s <a s=11>/\</a> <a s=12>ALL</a> (\<v>i</v>. 1 <m c=1>&lt;=</m> <v>i</v> <a s=11>/\</a> <v>i</v> <m c=1>&lt;=</m> <a s=13>dimindex</a> u) l}`</t>;;
+
+<k>let</k> <d s=14>pde_st_smooth</d> = <m c=0>new_definition</m>
+ <t>`<d s=15>pde_st_smooth</d> (J:<a s=16>real</a>-&gt;bool) (U:<a s=16>real</a>^N-&gt;bool) (u:<a s=16>real</a>-&gt;<a s=16>real</a>^N-&gt;<a s=16>real</a>^K) &lt;=&gt;
+    <m c=2>smooth_map_on</m> {<a s=19>pastecart</a> (<a s=20>lift</a> t) y | t <a s=21>IN</a> J <a s=11>/\</a> y <a s=21>IN</a> U}
+                  (\<v>z</v>. u (<a s=22>drop</a>(<a s=23>fstcart</a> <v>z</v>)) (<a s=24>sndcart</a> <v>z</v>))`</t>;;
+
+<k>let</k> <d s=25>pde_upto</d> = <m c=0>new_definition</m>
+ <t>`<d s=26>pde_upto</d> (a:<a s=16>real</a>) (b:<a s=16>real</a>) (U:<a s=16>real</a>^N-&gt;bool) (u:<a s=16>real</a>-&gt;<a s=16>real</a>^N-&gt;<a s=16>real</a>^K) &lt;=&gt;
+    <a s=27>?</a><v>e</v> <v>F</v>. <m c=3>&amp;</m>0 <m c=4>&lt;</m> <v>e</v> <a s=11>/\</a>
+          <m c=2>smooth_map_on</m> (interval(<a s=20>lift</a>(a <m c=5>-</m> <v>e</v>),<a s=20>lift</a> b) <a s=37>PCROSS</a> U) <v>F</v> <a s=11>/\</a>
+          <a s=38>!</a><v>t</v> <v>y</v>. a <m c=1>&lt;=</m> <v>t</v> <a s=11>/\</a> <v>t</v> <m c=4>&lt;</m> b <a s=11>/\</a> <v>y</v> <a s=21>IN</a> U <a s=39>==&gt;</a> <v>F</v>(<a s=19>pastecart</a> (<a s=20>lift</a> <v>t</v>) <v>y</v>) = u <v>t</v> <v>y</v>`</t>;;
+
+<k>let</k> <d s=40>pde_upto_classical</d> = <m c=0>new_definition</m>
+ <t>`<d s=41>pde_upto_classical</d> (a:<a s=16>real</a>) (b:<a s=16>real</a>) (U:<a s=16>real</a>^N-&gt;bool) (u:<a s=16>real</a>-&gt;<a s=16>real</a>^N-&gt;<a s=16>real</a>^K) &lt;=&gt;
+    <m c=2>smooth_map_on</m> (interval(<a s=20>lift</a> a,<a s=20>lift</a> b) <a s=37>PCROSS</a> U) (\<v>z</v>. u (<a s=22>drop</a>(<a s=23>fstcart</a> <v>z</v>)) (<a s=24>sndcart</a> <v>z</v>)) <a s=11>/\</a>
+    <a s=38>!</a><v>l</v>. <a s=12>ALL</a> (\<v>i</v>. 1 <m c=1>&lt;=</m> <v>i</v> <a s=11>/\</a> <v>i</v> <m c=1>&lt;=</m> <a s=13>dimindex</a>(:(1,N)finite_sum)) <v>l</v>
+        <a s=39>==&gt;</a> <a s=27>?</a><v>h</v>. <v>h</v> <a s=42>continuous_on</a> {<a s=19>pastecart</a> (<a s=20>lift</a> t) y | a <m c=1>&lt;=</m> t <a s=11>/\</a> t <m c=4>&lt;</m> b <a s=11>/\</a> y <a s=21>IN</a> U} <a s=11>/\</a>
+                <a s=38>!</a><v>t</v> <v>y</v>. a <m c=4>&lt;</m> <v>t</v> <a s=11>/\</a> <v>t</v> <m c=4>&lt;</m> b <a s=11>/\</a> <v>y</v> <a s=21>IN</a> U
+                      <a s=39>==&gt;</a> <v>h</v>(<a s=19>pastecart</a> (<a s=20>lift</a> <v>t</v>) <v>y</v>) =
+                          <a s=43>iterated_partial</a> <v>l</v> (\<v>z</v>. u (<a s=22>drop</a>(<a s=23>fstcart</a> <v>z</v>)) (<a s=24>sndcart</a> <v>z</v>))
+                                           (<a s=19>pastecart</a> (<a s=20>lift</a> <v>t</v>) <v>y</v>)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Index lists.  PDE_INDEX_LISTS_FINITE is NS_PF_CLASSES_MULTI_FINITE of the *)</c>
+<c>(* Navier_Stokes development (github.com/hol-light-family/Navier_Stokes),    *)</c>
+<c>(* restated for pde_index_lists.                                             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=44>PDE_MULTI_FINITE</d> = <a s=45>prove</a>
+ (<t>`<a s=38>!</a><v>d</v> <v>m</v>. <a s=46>FINITE</a> {l:num list | <a s=12>ALL</a> (\<v>i</v>. 1 <m c=1>&lt;=</m> <v>i</v> <a s=11>/\</a> <v>i</v> <m c=1>&lt;=</m> <v>d</v>) l <a s=11>/\</a> <a s=7>LENGTH</a> l <m c=1>&lt;=</m> <v>m</v>}`</t>,
+  <a s=47>GEN_TAC</a> <a s=48>THEN</a> <a s=49>INDUCT_TAC</a> <a s=50>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=52>FINITE_SUBSET</a> <a s=48>THEN</a> <a s=53>EXISTS_TAC</a> <t>`{[]:num list}`</t> <a s=48>THEN</a>
+    <a s=54>REWRITE_TAC</a>[<a s=55>FINITE_SING</a>; <a s=56>SUBSET</a>; <a s=57>IN_ELIM_THM</a>; <a s=58>IN_SING</a>; <a s=59>LE</a>; <a s=60>LENGTH_EQ_NIL</a>] <a s=48>THEN</a>
+    <a s=61>MESON_TAC</a>[];
+    <a s=51>MATCH_MP_TAC</a> <a s=52>FINITE_SUBSET</a> <a s=48>THEN</a>
+    <a s=53>EXISTS_TAC</a> <t>`([]:num list) <a s=62>INSERT</a>
+                <a s=63>IMAGE</a> (\p:num#(num list). CONS (<a s=64>FST</a> p) (<a s=65>SND</a> p))
+                  ((1<a s=66>..</a>d) <a s=67>CROSS</a>
+                   {l:num list | <a s=12>ALL</a> (\<v>i</v>. 1 <m c=1>&lt;=</m> <v>i</v> <a s=11>/\</a> <v>i</v> <m c=1>&lt;=</m> d) l <a s=11>/\</a> <a s=7>LENGTH</a> l <m c=1>&lt;=</m> m})`</t> <a s=48>THEN</a>
+    <a s=68>ASM_SIMP_TAC</a>[<a s=69>FINITE_INSERT</a>; <a s=70>FINITE_IMAGE</a>; <a s=71>FINITE_CROSS</a>; <a s=72>FINITE_NUMSEG</a>] <a s=48>THEN</a>
+    <a s=54>REWRITE_TAC</a>[<a s=56>SUBSET</a>; <a s=57>IN_ELIM_THM</a>; <a s=73>IN_INSERT</a>; <a s=74>IN_IMAGE</a>; <a s=75>EXISTS_PAIR_THM</a>; <a s=76>IN_CROSS</a>;
+                <a s=77>IN_NUMSEG</a>] <a s=48>THEN</a>
+    <a s=78>LIST_INDUCT_TAC</a> <a s=48>THEN</a> <a s=54>REWRITE_TAC</a>[<a s=79>ALL</a>; <a s=80>LENGTH</a>; <a s=81>NOT_CONS_NIL</a>; <a s=82>CONS_11</a>; <a s=83>LE_SUC</a>] <a s=48>THEN</a>
+    <a s=61>MESON_TAC</a>[]]);;
+
+<k>let</k> <d s=84>PDE_INDEX_LISTS_FINITE</d> = <a s=45>prove</a>
+ (<t>`<a s=38>!</a><v>s</v> (<v>u</v>:N-&gt;bool). <a s=46>FINITE</a> (<a s=6>pde_index_lists</a> <v>s</v> <v>u</v>)`</t>,
+  <a s=85>REPEAT</a> <a s=47>GEN_TAC</a> <a s=48>THEN</a> <a s=54>REWRITE_TAC</a>[<a s=3>pde_index_lists</a>] <a s=48>THEN</a>
+  <a s=86>ONCE_REWRITE_TAC</a>[<a s=87>CONJ_SYM</a>] <a s=48>THEN</a> <a s=54>REWRITE_TAC</a>[<a s=44>PDE_MULTI_FINITE</a>]);;
+
+<k>let</k> <d s=88>PDE_INDEX_LISTS_NIL</d> = <a s=45>prove</a>
+ (<t>`<a s=38>!</a><v>s</v> (<v>u</v>:N-&gt;bool). [] <a s=21>IN</a> <a s=6>pde_index_lists</a> <v>s</v> <v>u</v>`</t>,
+  <a s=54>REWRITE_TAC</a>[<a s=3>pde_index_lists</a>; <a s=57>IN_ELIM_THM</a>; <a s=80>LENGTH</a>; <a s=79>ALL</a>; <a s=89>LE_0</a>]);;
+
+<k>let</k> <d s=90>PDE_INDEX_LISTS_MONO</d> = <a s=45>prove</a>
+ (<t>`<a s=38>!</a><v>s</v> <v>s'</v> (<v>u</v>:N-&gt;bool). <v>s</v> <m c=1>&lt;=</m> <v>s'</v> <a s=39>==&gt;</a> <a s=6>pde_index_lists</a> <v>s</v> <v>u</v> <a s=91>SUBSET</a> <a s=6>pde_index_lists</a> <v>s'</v> <v>u</v>`</t>,
+  <a s=54>REWRITE_TAC</a>[<a s=3>pde_index_lists</a>; <a s=56>SUBSET</a>; <a s=57>IN_ELIM_THM</a>] <a s=48>THEN</a> <a s=61>MESON_TAC</a>[<a s=92>LE_TRANS</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Smoothness up to the initial time: restriction to the open slab and to    *)</c>
+<c>(* subintervals.                                                             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=93>PDE_UPTO_SMOOTH</d> = <a s=45>prove</a>
+ (<t>`<a s=38>!</a><v>a</v> <v>b</v> (<v>U</v>:<a s=16>real</a>^N-&gt;bool) (<v>u</v>:<a s=16>real</a>-&gt;<a s=16>real</a>^N-&gt;<a s=16>real</a>^K).
+        <a s=94>open</a> <v>U</v> <a s=11>/\</a> <a s=26>pde_upto</a> <v>a</v> <v>b</v> <v>U</v> <v>u</v>
+        <a s=39>==&gt;</a> <m c=2>smooth_map_on</m> (interval(<a s=20>lift</a> <v>a</v>,<a s=20>lift</a> <v>b</v>) <a s=37>PCROSS</a> <v>U</v>)
+                          (\<v>z</v>. <v>u</v> (<a s=22>drop</a>(<a s=23>fstcart</a> <v>z</v>)) (<a s=24>sndcart</a> <v>z</v>))`</t>,
+  <a s=85>REPEAT</a> <a s=47>GEN_TAC</a> <a s=48>THEN</a> <a s=54>REWRITE_TAC</a>[<a s=25>pde_upto</a>] <a s=48>THEN</a>
+  <a s=95>DISCH_THEN</a>(<a s=96>CONJUNCTS_THEN2</a> <a s=97>ASSUME_TAC</a>
+    (<a s=98>X_CHOOSE_THEN</a> <t>`e:<a s=16>real</a>`</t> (<a s=98>X_CHOOSE_THEN</a> <t>`FF:<a s=16>real</a>^(1,N)finite_sum-&gt;<a s=16>real</a>^K`</t>
+      <a s=99>STRIP_ASSUME_TAC</a>))) <a s=48>THEN</a>
+  <a s=51>MATCH_MP_TAC</a> <a s=100>SMOOTH_MAP_ON_EQ_OPEN</a> <a s=48>THEN</a>
+  <a s=53>EXISTS_TAC</a> <t>`FF:<a s=16>real</a>^(1,N)finite_sum-&gt;<a s=16>real</a>^K`</t> <a s=48>THEN</a>
+  <a s=68>ASM_SIMP_TAC</a>[<a s=101>OPEN_PCROSS</a>; <a s=102>OPEN_INTERVAL</a>] <a s=48>THEN</a> <a s=103>CONJ_TAC</a> <a s=50>THENL</a>
+   [<a s=54>REWRITE_TAC</a>[<a s=104>FORALL_IN_PCROSS</a>; <a s=105>FORALL_LIFT</a>; <a s=106>IN_INTERVAL_1</a>; <a s=107>LIFT_DROP</a>;
+                <a s=108>FSTCART_PASTECART</a>; <a s=109>SNDCART_PASTECART</a>] <a s=48>THEN</a>
+    <a s=85>REPEAT</a> <a s=110>STRIP_TAC</a> <a s=48>THEN</a> <a s=111>FIRST_X_ASSUM</a> <a s=51>MATCH_MP_TAC</a> <a s=48>THEN</a>
+    <a s=68>ASM_SIMP_TAC</a>[<a s=112>REAL_LT_IMP_LE</a>];
+    <a s=51>MATCH_MP_TAC</a> <a s=113>SMOOTH_MAP_ON_SUBSET</a> <a s=48>THEN</a>
+    <a s=53>EXISTS_TAC</a> <t>`interval(<a s=20>lift</a>(a <m c=5>-</m> e),<a s=20>lift</a> b) <a s=37>PCROSS</a> (U:<a s=16>real</a>^N-&gt;bool)`</t> <a s=48>THEN</a>
+    <a s=114>ASM_REWRITE_TAC</a>[] <a s=48>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=115>PCROSS_MONO</a> <a s=48>THEN</a>
+    <a s=54>REWRITE_TAC</a>[<a s=116>SUBSET_REFL</a>; <a s=56>SUBSET</a>; <a s=106>IN_INTERVAL_1</a>; <a s=107>LIFT_DROP</a>] <a s=48>THEN</a>
+    <a s=117>ASM_REAL_ARITH_TAC</a>]);;
+
+<k>let</k> <d s=118>PDE_UPTO_SUBINTERVAL</d> = <a s=45>prove</a>
+ (<t>`<a s=38>!</a><v>a</v> <v>b</v> <v>b'</v> (<v>U</v>:<a s=16>real</a>^N-&gt;bool) (<v>u</v>:<a s=16>real</a>-&gt;<a s=16>real</a>^N-&gt;<a s=16>real</a>^K).
+        <a s=26>pde_upto</a> <v>a</v> <v>b</v> <v>U</v> <v>u</v> <a s=11>/\</a> <v>b'</v> <m c=1>&lt;=</m> <v>b</v> <a s=39>==&gt;</a> <a s=26>pde_upto</a> <v>a</v> <v>b'</v> <v>U</v> <v>u</v>`</t>,
+  <a s=85>REPEAT</a> <a s=47>GEN_TAC</a> <a s=48>THEN</a> <a s=54>REWRITE_TAC</a>[<a s=25>pde_upto</a>] <a s=48>THEN</a>
+  <a s=95>DISCH_THEN</a>(<a s=96>CONJUNCTS_THEN2</a>
+    (<a s=98>X_CHOOSE_THEN</a> <t>`e:<a s=16>real</a>`</t> (<a s=98>X_CHOOSE_THEN</a> <t>`FF:<a s=16>real</a>^(1,N)finite_sum-&gt;<a s=16>real</a>^K`</t>
+      <a s=99>STRIP_ASSUME_TAC</a>)) <a s=97>ASSUME_TAC</a>) <a s=48>THEN</a>
+  <a s=119>MAP_EVERY</a> <a s=53>EXISTS_TAC</a> [<t>`e:<a s=16>real</a>`</t>; <t>`FF:<a s=16>real</a>^(1,N)finite_sum-&gt;<a s=16>real</a>^K`</t>] <a s=48>THEN</a>
+  <a s=114>ASM_REWRITE_TAC</a>[] <a s=48>THEN</a> <a s=103>CONJ_TAC</a> <a s=50>THENL</a>
+   [<a s=51>MATCH_MP_TAC</a> <a s=113>SMOOTH_MAP_ON_SUBSET</a> <a s=48>THEN</a>
+    <a s=53>EXISTS_TAC</a> <t>`interval(<a s=20>lift</a>(a <m c=5>-</m> e),<a s=20>lift</a> b) <a s=37>PCROSS</a> (U:<a s=16>real</a>^N-&gt;bool)`</t> <a s=48>THEN</a>
+    <a s=114>ASM_REWRITE_TAC</a>[] <a s=48>THEN</a> <a s=51>MATCH_MP_TAC</a> <a s=115>PCROSS_MONO</a> <a s=48>THEN</a>
+    <a s=54>REWRITE_TAC</a>[<a s=116>SUBSET_REFL</a>; <a s=56>SUBSET</a>; <a s=106>IN_INTERVAL_1</a>; <a s=107>LIFT_DROP</a>] <a s=48>THEN</a>
+    <a s=117>ASM_REAL_ARITH_TAC</a>;
+    <a s=85>REPEAT</a> <a s=110>STRIP_TAC</a> <a s=48>THEN</a> <a s=111>FIRST_X_ASSUM</a> <a s=51>MATCH_MP_TAC</a> <a s=48>THEN</a> <a s=114>ASM_REWRITE_TAC</a>[] <a s=48>THEN</a>
+    <a s=117>ASM_REAL_ARITH_TAC</a>]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[893,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1177,"../../hol-light/lists.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1153,"../../hol-light/cart.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[16,"ns_smooth.ml.html"],[1103,"poincare_statement.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1200,"../../hol-light/tactics.ml.html"],[1185,"../../hol-light/nums.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1181,"../../hol-light/meson.ml.html"],[1175,"../../hol-light/iterate.ml.html"],[1202,"../../hol-light/theorems.ml.html"],[17,"ns_smooth_elem.ml.html"],[1192,"../../hol-light/realarith.ml.html"],[1151,"../../hol-light/calc_rat.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,18,0],[4,575,19],[5,150,27],[3,19,10],[6,43,153],[7,75,564],[8,274,273],[9,44795,2797],[10,98,68],[6,66,159],[11,15,106],[3,22,1],[3,23,11],[12,1556,379],[13,901,113],[14,42,10],[11,180,109],[15,3807,1269],[16,39,680],[15,3810,1270],[11,185,110],[11,188,111],[3,27,2],[3,28,12],[10,326,71],[7,87,568],[1,397,242],[7,78,565],[1,1767,256],[8,278,274],[7,122,571],[1,1764,255],[8,842,281],[15,2662,1254],[11,551,113],[10,244,70],[10,159,69],[3,33,3],[3,34,13],[17,6521,2543],[13,2063,116],[3,49,4],[18,907,115],[16,134,696],[18,518,65],[18,134,8],[19,165,21],[18,134,9],[18,582,73],[16,1418,249],[18,474,64],[20,666,55],[16,1469,255],[16,116,15],[16,63,4],[16,221,38],[8,273,45],[6,210,42],[21,981,71],[16,81,684],[16,145,698],[5,68,70],[5,71,71],[22,19,341],[16,2743,708],[20,738,76],[16,1461,254],[16,1507,260],[16,2758,374],[22,21,1],[16,202,36],[16,225,39],[5,354,34],[16,2745,371],[22,47,7],[6,17,0],[6,65,11],[6,42,5],[6,148,29],[6,178,36],[8,310,53],[3,66,5],[18,183,16],[20,670,57],[23,63,9],[3,71,6],[8,322,55],[3,75,7],[16,117,692],[8,372,64],[3,84,8],[17,21,2515],[18,639,79],[18,620,75],[18,249,32],[18,642,80],[18,671,85],[24,17,0],[17,8014,917],[17,13529,1351],[18,538,67],[11,553,82],[15,3829,553],[17,14048,1384],[15,3816,550],[11,209,35],[11,214,36],[18,688,89],[18,698,91],[25,24,2],[13,955,34],[20,675,59],[11,588,89],[16,402,64],[26,617,43],[3,106,9],[18,192,19]];window.HOLDOC_SETS=[[4,5],[8,9,10],[17,18],[28,29],[30,31,32],[33,34,35,36]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

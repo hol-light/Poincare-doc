@@ -1,0 +1,1 @@
+HOLDOC.defs(539,[["theorem","P2AK_FL2_FROM_FL0","|- !(u:A->bool) (n:N->bool).\n     P2A_FLOW_VIEW_STATEMENT u n ==> P2A_FLOW_MIN_EXISTS_STATEMENT u n","src/pc_p2a_l72f.ml:22"],["theorem","P2AK_FLOW_MIN_EXISTS_3","|- !(u:A->bool) (n:3->bool). P2A_FLOW_MIN_EXISTS_STATEMENT u n","src/pc_p2a_l72f.ml:161"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(175,[["theorem","CM_MINIMIZER_SMOOTH","|- !kk:K->bool. CM_MINIMIZER_SMOOTH_STATEMENT kk","src/pc_hm_regularity.ml:15"],["theorem","CM_CHAIN_HM_REGULARITY","|- !kk:K->bool. CM_CHAIN_HM_REGULARITY_STATEMENT kk","src/pc_hm_regularity.ml:19"],["theorem","CM_CHAIN_HM_REGULARITY_UNIV","|- CM_CHAIN_HM_REGULARITY_STATEMENT (:K)","src/pc_hm_regularity.ml:25"]]);

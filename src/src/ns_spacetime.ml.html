@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/ns_spacetime.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/ns_spacetime.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/ns_spacetime.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (24)</summary><ul class="outline"><li class="k-definition"><a href="#L19" title="ns_div">ns_div</a></li>
+<li class="k-constant"><a href="#L20" title="ns_div">ns_div</a></li>
+<li class="k-definition"><a href="#L23" title="ns_grad">ns_grad</a></li>
+<li class="k-constant"><a href="#L24" title="ns_grad">ns_grad</a></li>
+<li class="k-definition"><a href="#L27" title="ns_laplacian">ns_laplacian</a></li>
+<li class="k-constant"><a href="#L28" title="ns_laplacian">ns_laplacian</a></li>
+<li class="k-definition"><a href="#L32" title="ns_residual">ns_residual</a></li>
+<li class="k-constant"><a href="#L33" title="ns_residual">ns_residual</a></li>
+<li class="k-definition"><a href="#L44" title="ns_blowup_candidate">ns_blowup_candidate</a></li>
+<li class="k-constant"><a href="#L45" title="ns_blowup_candidate">ns_blowup_candidate</a></li>
+<li class="k-definition"><a href="#L62" title="NS_THEOREM_1_1_STATEMENT">NS_THEOREM_1_1_STATEMENT</a></li>
+<li class="k-constant"><a href="#L63" title="NS_THEOREM_1_1_STATEMENT">NS_THEOREM_1_1_STATEMENT</a></li>
+<li class="k-definition"><a href="#L77" title="ns_curry">ns_curry</a></li>
+<li class="k-constant"><a href="#L78" title="ns_curry">ns_curry</a></li>
+<li class="k-definition"><a href="#L80" title="ns_curry_scalar">ns_curry_scalar</a></li>
+<li class="k-constant"><a href="#L81" title="ns_curry_scalar">ns_curry_scalar</a></li>
+<li class="k-definition"><a href="#L84" title="ns_st_index">ns_st_index</a></li>
+<li class="k-constant"><a href="#L85" title="ns_st_index">ns_st_index</a></li>
+<li class="k-definition"><a href="#L90" title="ns_regular_upto">ns_regular_upto</a></li>
+<li class="k-constant"><a href="#L91" title="ns_regular_upto">ns_regular_upto</a></li>
+<li class="k-definition"><a href="#L101" title="ns_equations_upto">ns_equations_upto</a></li>
+<li class="k-constant"><a href="#L102" title="ns_equations_upto">ns_equations_upto</a></li>
+<li class="k-theorem"><a href="#L112" title="NS_EQUATIONS_UPTO">NS_EQUATIONS_UPTO</a></li>
+<li class="k-theorem"><a href="#L117" title="NS_SMOOTH_IMP_REGULAR_UPTO">NS_SMOOTH_IMP_REGULAR_UPTO</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="ns_statement.ml.html">src/ns_statement.ml</a></li><li><a href="ns_smooth.ml.html">src/ns_smooth.ml</a></li></ul></details>
+<details><summary>Loaded by (5)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="ns_cutoff.ml.html">src/ns_cutoff.ml</a></li><li><a href="ns_smooth_elem.ml.html">src/ns_smooth_elem.ml</a></li><li><a href="pc_pde_seeley.ml.html">src/pc_pde_seeley.ml</a></li><li><a href="pc_pde_torus.ml.html">src/pc_pde_torus.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="124"></pre><pre class="src"><c>(* Vendored copy of the library file src/ns_spacetime.ml from the Navier_Stokes
+   development (github.com/hol-light-family/Navier_Stokes).
+   Code unchanged except that its needs lines point to the vendored copies. *)</c>
+
+<c>(* ========================================================================= *)</c>
+<c>(* Space-time fields, the interface of Theorem 1.1 (a blowup candidate),     *)</c>
+<c>(* and time-restricted versions of the classical notions of ns_statement.   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Space-time points are z = pastecart x (lift t) : real^(3,1)finite_sum     *)</c>
+<c>(* with x:real^3 and t:real; coordinates 1, 2, 3 are space and 4 is time.    *)</c>
+<c>(* Scalar space-time fields take values in real^1.                          *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="ns_statement.ml.html"><g>"src/ns_statement.ml"</g></a>;;
+<a s=0>needs</a> <a href="ns_smooth.ml.html"><g>"src/ns_smooth.ml"</g></a>;;
+
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<k>let</k> <d s=2>ns_div</d> = <m c=0>new_definition</m>
+ <t>`<d s=5>ns_div</d> (u:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^3) z =
+    <a s=7>sum</a>(1<a s=8>..</a>3) (\<v>i</v>. <a s=9>partial_derivative</a> <v>i</v> u z<a s=10>$</a><v>i</v>)`</t>;;
+
+<k>let</k> <d s=11>ns_grad</d> = <m c=0>new_definition</m>
+ <t>`<d s=12>ns_grad</d> (p:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^1) z =
+    (<a s=13>lambda</a> <v>i</v>. <a s=14>drop</a>(<a s=9>partial_derivative</a> <v>i</v> p z)):<a s=6>real</a>^3`</t>;;
+
+<k>let</k> <d s=15>ns_laplacian</d> = <m c=0>new_definition</m>
+ <t>`<d s=16>ns_laplacian</d> (u:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^N) z =
+    <a s=17>vsum</a>(1<a s=8>..</a>3) (\<v>j</v>. <a s=9>partial_derivative</a> <v>j</v> (<a s=9>partial_derivative</a> <v>j</v> u) z)`</t>;;
+
+<c>(* The momentum residual du/dt + (u . grad) u - nu Laplacian u + grad p.    *)</c>
+<k>let</k> <d s=18>ns_residual</d> = <m c=0>new_definition</m>
+ <t>`<d s=19>ns_residual</d> nu (u:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^3)
+                 (p:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^1) z =
+    <a s=9>partial_derivative</a> 4 u z <m c=1>+</m>
+    <a s=17>vsum</a>(1<a s=8>..</a>3) (\<v>j</v>. u z<a s=10>$</a><v>j</v> <a s=23>%</a> <a s=9>partial_derivative</a> <v>j</v> u z) <m c=2>-</m>
+    nu <a s=23>%</a> <a s=16>ns_laplacian</a> u z <m c=1>+</m> <a s=12>ns_grad</a> p z`</t>;;
+
+<c>(* A blowup candidate at viscosity nu, in the form of Theorem 1.1 of the    *)</c>
+<c>(* paper: velocity and pressure smooth for t &lt; 1, vanishing for t &lt;= t0 and *)</c>
+<c>(* outside the compact set K; a force smooth on all of space-time and       *)</c>
+<c>(* supported in K x [0,2]; the Navier-Stokes equations for t &lt; 1; and an    *)</c>
+<c>(* unbounded velocity.                                                       *)</c>
+<k>let</k> <d s=28>ns_blowup_candidate</d> = <m c=0>new_definition</m>
+ <t>`<d s=29>ns_blowup_candidate</d> nu (u:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^3)
+                         (p:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^1)
+                         (f:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^3) (K:<a s=6>real</a>^3-&gt;bool) &lt;=&gt;
+    <a s=30>compact</a> K <a s=31>/\</a>
+    <m c=3>smooth_map_on</m> {z | <a s=14>drop</a>(<a s=34>sndcart</a> z) <m c=4>&lt;</m> <m c=5>&amp;</m>1} u <a s=31>/\</a>
+    <m c=3>smooth_map_on</m> {z | <a s=14>drop</a>(<a s=34>sndcart</a> z) <m c=4>&lt;</m> <m c=5>&amp;</m>1} p <a s=31>/\</a>
+    <m c=3>smooth_map_on</m> (:<a s=6>real</a>^(3,1)finite_sum) f <a s=31>/\</a>
+    (<a s=40>?</a><v>t0</v>. <m c=5>&amp;</m>0 <m c=4>&lt;</m> <v>t0</v> <a s=31>/\</a>
+          <a s=41>!</a><v>z</v>. <a s=14>drop</a>(<a s=34>sndcart</a> <v>z</v>) <m c=4>&lt;</m> <m c=5>&amp;</m>1 <a s=31>/\</a> (<a s=14>drop</a>(<a s=34>sndcart</a> <v>z</v>) <m c=6>&lt;=</m> <v>t0</v> <a s=45>\/</a> <a s=46>~</a>(<a s=47>fstcart</a> <v>z</v> <a s=48>IN</a> K))
+              <a s=49>==&gt;</a> u <v>z</v> = <a s=50>vec</a> 0 <a s=31>/\</a> p <v>z</v> = <a s=50>vec</a> 0) <a s=31>/\</a>
+    (<a s=41>!</a><v>z</v>. <a s=14>drop</a>(<a s=34>sndcart</a> <v>z</v>) <m c=6>&lt;=</m> <m c=5>&amp;</m>0 <a s=45>\/</a> <m c=5>&amp;</m>2 <m c=6>&lt;=</m> <a s=14>drop</a>(<a s=34>sndcart</a> <v>z</v>) <a s=45>\/</a> <a s=46>~</a>(<a s=47>fstcart</a> <v>z</v> <a s=48>IN</a> K)
+         <a s=49>==&gt;</a> f <v>z</v> = <a s=50>vec</a> 0) <a s=31>/\</a>
+    (<a s=41>!</a><v>z</v>. <a s=14>drop</a>(<a s=34>sndcart</a> <v>z</v>) <m c=4>&lt;</m> <m c=5>&amp;</m>1 <a s=49>==&gt;</a> <a s=19>ns_residual</a> nu u p <v>z</v> = f <v>z</v> <a s=31>/\</a> <a s=5>ns_div</a> u <v>z</v> = <m c=5>&amp;</m>0) <a s=31>/\</a>
+    <a s=46>~</a><a s=51>bounded</a> (<a s=52>IMAGE</a> u {z | <a s=14>drop</a>(<a s=34>sndcart</a> z) <m c=4>&lt;</m> <m c=5>&amp;</m>1})`</t>;;
+
+<c>(* Theorem 1.1 of the paper: a blowup candidate with bounded energy exists  *)</c>
+<c>(* at every positive viscosity.                                              *)</c>
+<k>let</k> <d s=53>NS_THEOREM_1_1_STATEMENT</d> = <m c=0>new_definition</m>
+ <t>`<d s=54>NS_THEOREM_1_1_STATEMENT</d> &lt;=&gt;
+  <a s=41>!</a><v>nu</v>. <m c=5>&amp;</m>0 <m c=4>&lt;</m> <v>nu</v>
+       <a s=49>==&gt;</a> <a s=40>?</a>(<v>u</v>:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^3) (<v>p</v>:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^1)
+            (<v>f</v>:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^3) (<v>K</v>:<a s=6>real</a>^3-&gt;bool).
+             <a s=29>ns_blowup_candidate</a> <v>nu</v> <v>u</v> <v>p</v> <v>f</v> <v>K</v> <a s=31>/\</a>
+             <a s=40>?</a><v>C</v>. <a s=41>!</a><v>t</v>. <m c=5>&amp;</m>0 <m c=6>&lt;=</m> <v>t</v> <a s=31>/\</a> <v>t</v> <m c=4>&lt;</m> <m c=5>&amp;</m>1
+                     <a s=49>==&gt;</a> (\<v>x</v>. <a s=55>lift</a>(<a s=56>norm</a>(<v>u</v>(<a s=57>pastecart</a> <v>x</v> (<a s=55>lift</a> <v>t</v>))) <m c=7>pow</m> 2))
+                           <a s=61>integrable_on</a> (:<a s=6>real</a>^3) <a s=31>/\</a>
+                         <a s=14>drop</a>(<a s=62>integral</a> (:<a s=6>real</a>^3)
+                                (\<v>x</v>. <a s=55>lift</a>(<a s=56>norm</a>(<v>u</v>(<a s=57>pastecart</a> <v>x</v> (<a s=55>lift</a> <v>t</v>))) <m c=7>pow</m> 2)))
+                         <m c=6>&lt;=</m> <v>C</v>`</t>;;
+
+<c>(* Curried classical views of space-time maps, and the index map from the   *)</c>
+<c>(* classical convention (0 = time) to space-time coordinates (4 = time).    *)</c>
+<k>let</k> <d s=63>ns_curry</d> = <m c=0>new_definition</m>
+ <t>`<d s=64>ns_curry</d> (g:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^N) = \<v>x</v> <v>t</v>. g(<a s=57>pastecart</a> <v>x</v> (<a s=55>lift</a> <v>t</v>))`</t>;;
+
+<k>let</k> <d s=65>ns_curry_scalar</d> = <m c=0>new_definition</m>
+ <t>`<d s=66>ns_curry_scalar</d> (g:<a s=6>real</a>^(3,1)finite_sum-&gt;<a s=6>real</a>^1) =
+    \<v>x</v> <v>t</v>. <a s=14>drop</a>(g(<a s=57>pastecart</a> <v>x</v> (<a s=55>lift</a> <v>t</v>)))`</t>;;
+
+<k>let</k> <d s=67>ns_st_index</d> = <m c=0>new_definition</m>
+ <t>`<d s=68>ns_st_index</d> (k:num) = if k = 0 then 4 else k`</t>;;
+
+<c>(* Classical C^m regularity on R^3 x [0,T]: the iterated partials of order *)</c>
+<c>(* at most m are continuous on R^3 x [0,T], and those of order less than m *)</c>
+<c>(* have all first partials (one-sided in time at t = 0) at points there.   *)</c>
+<k>let</k> <d s=69>ns_regular_upto</d> = <m c=0>new_definition</m>
+ <t>`<d s=70>ns_regular_upto</d> m tmax (g:<a s=6>real</a>^3-&gt;<a s=6>real</a>-&gt;<a s=6>real</a>) &lt;=&gt;
+    <a s=41>!</a><v>l</v>. <a s=71>ALL</a> (\<v>k</v>. <v>k</v> <m c=6>&lt;=</m> 3) <v>l</v> <a s=31>/\</a> <a s=72>LENGTH</a> <v>l</v> <m c=6>&lt;=</m> m
+        <a s=49>==&gt;</a> (<a s=55>lift</a> <a s=73>o</a> (\<v>z</v>. <a s=74>ns_iter_partial</a> <v>l</v> g (<a s=47>fstcart</a> <v>z</v>) (<a s=14>drop</a>(<a s=34>sndcart</a> <v>z</v>))))
+              <a s=75>continuous_on</a> {z:<a s=6>real</a>^(3,1)finite_sum | <m c=5>&amp;</m>0 <m c=6>&lt;=</m> <a s=14>drop</a>(<a s=34>sndcart</a> z) <a s=31>/\</a>
+                                                      <a s=14>drop</a>(<a s=34>sndcart</a> z) <m c=6>&lt;=</m> tmax} <a s=31>/\</a>
+            (<a s=72>LENGTH</a> <v>l</v> <m c=4>&lt;</m> m
+             <a s=49>==&gt;</a> <a s=41>!</a><v>k</v> <v>x</v> <v>t</v>. <v>k</v> <m c=6>&lt;=</m> 3 <a s=31>/\</a> <m c=5>&amp;</m>0 <m c=6>&lt;=</m> <v>t</v> <a s=31>/\</a> <v>t</v> <m c=6>&lt;=</m> tmax
+                         <a s=49>==&gt;</a> <a s=40>?</a><v>d</v>. <a s=76>ns_has_partial</a> <v>k</v> (<a s=74>ns_iter_partial</a> <v>l</v> g) <v>x</v> <v>t</v> <v>d</v>)`</t>;;
+
+<c>(* The Navier-Stokes equations (1), (2) on R^3 x [0,tmax].                  *)</c>
+<k>let</k> <d s=77>ns_equations_upto</d> = <m c=0>new_definition</m>
+ <t>`<d s=78>ns_equations_upto</d> (nu:<a s=6>real</a>) tmax (f:<a s=6>real</a>^3-&gt;<a s=6>real</a>-&gt;<a s=6>real</a>^3)
+                    (u:<a s=6>real</a>^3-&gt;<a s=6>real</a>-&gt;<a s=6>real</a>^3) (p:<a s=6>real</a>^3-&gt;<a s=6>real</a>-&gt;<a s=6>real</a>) &lt;=&gt;
+    <a s=41>!</a><v>x</v> <v>t</v>. <m c=5>&amp;</m>0 <m c=6>&lt;=</m> <v>t</v> <a s=31>/\</a> <v>t</v> <m c=6>&lt;=</m> tmax
+          <a s=49>==&gt;</a> (<a s=41>!</a><v>i</v>. 1 <m c=6>&lt;=</m> <v>i</v> <a s=31>/\</a> <v>i</v> <m c=6>&lt;=</m> 3
+                   <a s=49>==&gt;</a> <a s=79>ns_partial</a> 0 (\<v>x</v> <v>t</v>. u <v>x</v> <v>t</v><a s=10>$</a><v>i</v>) <v>x</v> <v>t</v> <m c=1>+</m>
+                       <a s=7>sum</a>(1<a s=8>..</a>3) (\<v>j</v>. u <v>x</v> <v>t</v><a s=10>$</a><v>j</v> <m c=8>*</m> <a s=79>ns_partial</a> <v>j</v> (\<v>x</v> <v>t</v>. u <v>x</v> <v>t</v><a s=10>$</a><v>i</v>) <v>x</v> <v>t</v>) =
+                       nu <m c=8>*</m> <a s=7>sum</a>(1<a s=8>..</a>3) (\<v>j</v>. <a s=79>ns_partial</a> <v>j</v> (<a s=79>ns_partial</a> <v>j</v> (\<v>x</v> <v>t</v>. u <v>x</v> <v>t</v><a s=10>$</a><v>i</v>)) <v>x</v> <v>t</v>) <m c=2>-</m>
+                       <a s=79>ns_partial</a> <v>i</v> p <v>x</v> <v>t</v> <m c=1>+</m> f <v>x</v> <v>t</v><a s=10>$</a><v>i</v>) <a s=31>/\</a>
+              <a s=7>sum</a>(1<a s=8>..</a>3) (\<v>i</v>. <a s=79>ns_partial</a> <v>i</v> (\<v>x</v> <v>t</v>. u <v>x</v> <v>t</v><a s=10>$</a><v>i</v>) <v>x</v> <v>t</v>) = <m c=5>&amp;</m>0`</t>;;
+
+<k>let</k> <d s=83>NS_EQUATIONS_UPTO</d> = <a s=84>prove</a>
+ (<t>`<a s=41>!</a><v>nu</v> <v>f</v> <v>u</v> <v>p</v>. <a s=85>ns_equations</a> <v>nu</v> <v>f</v> <v>u</v> <v>p</v> &lt;=&gt; <a s=41>!</a><v>tmax</v>. <a s=78>ns_equations_upto</a> <v>nu</v> <v>tmax</v> <v>f</v> <v>u</v> <v>p</v>`</t>,
+  <a s=86>REWRITE_TAC</a>[<a s=87>ns_equations</a>; <a s=77>ns_equations_upto</a>] <a s=88>THEN</a>
+  <a s=89>MESON_TAC</a>[<a s=90>REAL_LE_REFL</a>]);;
+
+<k>let</k> <d s=91>NS_SMOOTH_IMP_REGULAR_UPTO</d> = <a s=84>prove</a>
+ (<t>`<a s=41>!</a><v>g</v> <v>m</v> <v>tmax</v>. <a s=92>ns_smooth</a> <v>g</v> <a s=49>==&gt;</a> <a s=70>ns_regular_upto</a> <v>m</v> <v>tmax</v> <v>g</v>`</t>,
+  <a s=86>REWRITE_TAC</a>[<a s=93>ns_smooth</a>; <a s=69>ns_regular_upto</a>] <a s=88>THEN</a> <a s=94>REPEAT</a> <a s=95>STRIP_TAC</a> <a s=96>THENL</a>
+   [<a s=97>MATCH_MP_TAC</a> <a s=98>CONTINUOUS_ON_SUBSET</a> <a s=88>THEN</a>
+    <a s=99>EXISTS_TAC</a> <t>`{z:<a s=6>real</a>^(3,1)finite_sum | <m c=5>&amp;</m>0 <m c=6>&lt;=</m> <a s=14>drop</a>(<a s=34>sndcart</a> z)}`</t> <a s=88>THEN</a>
+    <a s=100>ASM_SIMP_TAC</a>[] <a s=88>THEN</a> <a s=101>SET_TAC</a>[];
+    <a s=102>ASM_MESON_TAC</a>[]]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[18,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1175,"../../hol-light/iterate.ml.html"],[16,"ns_smooth.ml.html"],[1153,"../../hol-light/cart.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1103,"poincare_statement.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1133,"../../hol-light/Multivariate/integration.ml.html"],[1177,"../../hol-light/lists.ml.html"],[1203,"../../hol-light/trivia.ml.html"],[19,"ns_statement.ml.html"],[1200,"../../hol-light/tactics.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1181,"../../hol-light/meson.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,27,2],[2,19,0],[3,575,19],[4,150,27],[2,20,13],[5,1556,379],[6,2070,351],[6,19,341],[7,2059,115],[8,116,107],[2,23,1],[2,24,14],[8,127,108],[9,3810,1270],[2,27,2],[2,28,15],[9,1229,1245],[2,32,3],[2,33,16],[10,105,570],[11,49,270],[9,2659,1253],[9,80,1240],[10,122,571],[12,1764,255],[11,842,281],[9,2662,1254],[2,44,4],[2,45,17],[13,5297,2539],[14,98,68],[7,901,113],[15,42,10],[8,188,111],[10,78,565],[12,1767,256],[11,278,274],[10,87,568],[12,397,242],[14,326,71],[14,244,70],[10,75,564],[11,274,273],[16,44795,2797],[14,373,72],[14,429,74],[8,185,110],[17,39,680],[14,159,69],[9,87,1241],[13,4821,2538],[17,145,698],[2,62,5],[2,63,18],[9,3807,1269],[9,411,1243],[8,180,109],[10,173,577],[12,1779,260],[5,65,376],[18,1714,931],[18,1717,932],[2,77,6],[2,78,19],[2,80,7],[2,81,20],[2,84,8],[2,85,21],[2,90,9],[2,91,22],[19,66,159],[19,43,153],[20,19,17],[21,28,23],[13,6521,2543],[21,19,21],[2,101,10],[2,102,23],[21,24,22],[10,130,572],[11,146,271],[5,54,373],[2,112,11],[22,907,115],[21,47,26],[23,666,55],[21,46,5],[22,134,8],[24,981,71],[12,1723,213],[2,117,12],[21,34,24],[21,33,3],[22,183,16],[22,688,89],[22,134,9],[22,582,73],[13,6660,784],[22,474,64],[23,738,76],[17,334,54],[24,979,70]];window.HOLDOC_SETS=[[3,4],[20,21,22],[24,25,26,27],[32,33],[35,36,37],[38,39],[42,43,44],[58,59,60],[80,81,82]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

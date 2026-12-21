@@ -1,0 +1,1 @@
+HOLDOC.defs(464,[["value","MOI_S35_COMBINE_R1","","src/pc_moi_s35_stmt_r1.ml:18"],["value","MOI_S35_UNIT_TARGETS_R1","","src/pc_moi_s35_stmt_r1.ml:25"],["theorem","MOI_S5D_351_FROM_CORES_R1","|- mk_imp","src/pc_moi_s35_stmt_r1.ml:38"],["theorem","MOI_S5D_PROD_351_R1","|- mk_imp","src/pc_moi_s35_stmt_r1.ml:101"]]);

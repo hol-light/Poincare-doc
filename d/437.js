@@ -1,0 +1,1 @@
+HOLDOC.defs(437,[["value","MOI_S34ST_OPEN","","src/pc_moi_s34_status.ml:51"],["value","MOI_S34ST_PROVED","","src/pc_moi_s34_status.ml:53"],["theorem","MOI_S34ST_PROD","|- MOI_PROD_34_EXT","src/pc_moi_s34_status.ml:58"]]);

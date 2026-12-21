@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>src/pc_ode_defs.ml — Poincare</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Poincare</a>
+<span class="path">src/pc_ode_defs.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Poincare/blob/7aef0a97a495ca905d5e6e05c05cd371d49c05c8/src/pc_ode_defs.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (28)</summary><ul class="outline"><li class="k-definition"><a href="#L14" title="ode_solution">ode_solution</a></li>
+<li class="k-constant"><a href="#L15" title="ode_solution">ode_solution</a></li>
+<li class="k-definition"><a href="#L23" title="ode_locally_lipschitz">ode_locally_lipschitz</a></li>
+<li class="k-constant"><a href="#L24" title="ode_locally_lipschitz">ode_locally_lipschitz</a></li>
+<li class="k-definition"><a href="#L35" title="ode_maxint">ode_maxint</a></li>
+<li class="k-constant"><a href="#L36" title="ode_maxint">ode_maxint</a></li>
+<li class="k-definition"><a href="#L43" title="ode_flow">ode_flow</a></li>
+<li class="k-constant"><a href="#L44" title="ode_flow">ode_flow</a></li>
+<li class="k-definition"><a href="#L50" title="ode_domain">ode_domain</a></li>
+<li class="k-constant"><a href="#L51" title="ode_domain">ode_domain</a></li>
+<li class="k-definition"><a href="#L56" title="ode_param_field">ode_param_field</a></li>
+<li class="k-constant"><a href="#L57" title="ode_param_field">ode_param_field</a></li>
+<li class="k-definition"><a href="#L63" title="ode_vf_maxint">ode_vf_maxint</a></li>
+<li class="k-constant"><a href="#L64" title="ode_vf_maxint">ode_vf_maxint</a></li>
+<li class="k-definition"><a href="#L67" title="ode_vf_flow">ode_vf_flow</a></li>
+<li class="k-constant"><a href="#L68" title="ode_vf_flow">ode_vf_flow</a></li>
+<li class="k-definition"><a href="#L71" title="ode_vf_domain">ode_vf_domain</a></li>
+<li class="k-constant"><a href="#L72" title="ode_vf_domain">ode_vf_domain</a></li>
+<li class="k-definition"><a href="#L78" title="ode_param_sol">ode_param_sol</a></li>
+<li class="k-constant"><a href="#L79" title="ode_param_sol">ode_param_sol</a></li>
+<li class="k-definition"><a href="#L84" title="ode_param_dom">ode_param_dom</a></li>
+<li class="k-constant"><a href="#L85" title="ode_param_dom">ode_param_dom</a></li>
+<li class="k-theorem"><a href="#L95" title="ODE_HAS_VECTOR_DERIVATIVE_WITHIN_SING">ODE_HAS_VECTOR_DERIVATIVE_WITHIN_SING</a></li>
+<li class="k-theorem"><a href="#L104" title="ODE_SOLUTION_SING">ODE_SOLUTION_SING</a></li>
+<li class="k-theorem"><a href="#L111" title="ODE_MAXINT_INITIAL">ODE_MAXINT_INITIAL</a></li>
+<li class="k-theorem"><a href="#L121" title="ODE_MAXINT_OUTSIDE">ODE_MAXINT_OUTSIDE</a></li>
+<li class="k-theorem"><a href="#L131" title="ODE_SOLUTION_CONST">ODE_SOLUTION_CONST</a></li>
+<li class="k-theorem"><a href="#L141" title="ODE_DOMAIN_SUBSET">ODE_DOMAIN_SUBSET</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="../../hol-light/Multivariate/cauchy.ml.html">HOL Light: Multivariate/cauchy.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/Multivariate/lpspaces.ml.html">HOL Light: Multivariate/lpspaces.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="../../hol-light/100/green.ml.html">HOL Light: 100/green.ml</a> <small class="extra" title="From the extra dependencies, not the source">(extra)</small></li><li><a href="poincare_statement.ml.html">src/poincare_statement.ml</a></li><li><a href="ns_smooth_elem.ml.html">src/ns_smooth_elem.ml</a></li></ul></details>
+<details><summary>Loaded by (5)</summary><ul><li><a href="../make.ml.html">make.ml</a></li><li><a href="pc_apx_defs.ml.html">src/pc_apx_defs.ml</a></li><li><a href="pc_geo_iface.ml.html">src/pc_geo_iface.ml</a></li><li><a href="pc_ode_found.ml.html">src/pc_ode_found.ml</a></li><li><a href="pc_smt_defs.ml.html">src/pc_smt_defs.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="146"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* pc_ode_defs: definitions of the ODE flow package (maximal solutions,      *)</c>
+<c>(* flows, parametric and autonomous variants) and sanity lemmas.             *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="poincare_statement.ml.html"><g>"src/poincare_statement.ml"</g></a>;;
+<a s=0>needs</a> <a href="ns_smooth_elem.ml.html"><g>"src/ns_smooth_elem.ml"</g></a>;;
+
+<a s=1>prioritize_real</a>();;
+<a s=2>type_invention_error</a> := <k>true</k>;;
+
+<c>(* u solves u' = f(t,u) on the interval J, with its graph inside D. *)</c>
+
+<k>let</k> <d s=3>ode_solution</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>ode_solution</d> (f:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) D J (u:<a s=7>real</a>^1-&gt;<a s=7>real</a>^N) &lt;=&gt;
+    <a s=8>is_interval</a> J <a s=9>/\</a>
+    <a s=10>!</a><v>t</v>. <v>t</v> <a s=11>IN</a> J
+        <a s=12>==&gt;</a> <a s=13>pastecart</a> <v>t</v> (u <v>t</v>) <a s=11>IN</a> D <a s=9>/\</a>
+            (u <a s=14>has_vector_derivative</a> f(<a s=13>pastecart</a> <v>t</v> (u <v>t</v>))) (<a s=15>at</a> <v>t</v> <a s=16>within</a> J)`</t>;;
+
+<c>(* f is locally Lipschitz in the state variable, uniformly in time. *)</c>
+
+<k>let</k> <d s=17>ode_locally_lipschitz</d> = <m c=0>new_definition</m>
+ <t>`<d s=18>ode_locally_lipschitz</d> (f:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) D &lt;=&gt;
+    <a s=10>!</a><v>z</v>. <v>z</v> <a s=11>IN</a> D
+        <a s=12>==&gt;</a> <a s=19>?</a><v>r</v> <v>L</v>. <m c=1>&amp;</m>0 <m c=2>&lt;</m> <v>r</v> <a s=9>/\</a>
+                  <a s=10>!</a><v>t</v> <v>x</v> <v>y</v>. <a s=13>pastecart</a> <v>t</v> <v>x</v> <a s=11>IN</a> D <a s=25>INTER</a> <a s=26>ball</a>(<v>z</v>,<v>r</v>) <a s=9>/\</a>
+                          <a s=13>pastecart</a> <v>t</v> <v>y</v> <a s=11>IN</a> D <a s=25>INTER</a> <a s=26>ball</a>(<v>z</v>,<v>r</v>)
+                          <a s=12>==&gt;</a> <a s=27>norm</a>(f(<a s=13>pastecart</a> <v>t</v> <v>x</v>) <m c=3>-</m> f(<a s=13>pastecart</a> <v>t</v> <v>y</v>))
+                              <m c=4>&lt;=</m> <v>L</v> <m c=5>*</m> <a s=27>norm</a>(<v>x</v> <m c=3>-</m> <v>y</v>)`</t>;;
+
+<c>(* The maximal interval through z: the union of all intervals carrying a    *)</c>
+<c>(* solution through z.                                                      *)</c>
+
+<k>let</k> <d s=38>ode_maxint</d> = <m c=0>new_definition</m>
+ <t>`<d s=39>ode_maxint</d> (f:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) D (z:<a s=7>real</a>^(1,N)finite_sum) =
+    <a s=40>UNIONS</a> {J | <a s=41>fstcart</a> z <a s=11>IN</a> J <a s=9>/\</a>
+                <a s=19>?</a><v>u</v>. <v>u</v>(<a s=41>fstcart</a> z) = <a s=42>sndcart</a> z <a s=9>/\</a> <a s=6>ode_solution</a> f D J <v>u</v>}`</t>;;
+
+<c>(* The value at time t of the maximal solution through z (unspecified       *)</c>
+<c>(* outside the maximal interval).                                           *)</c>
+
+<k>let</k> <d s=43>ode_flow</d> = <m c=0>new_definition</m>
+ <t>`<d s=44>ode_flow</d> (f:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) D (t:<a s=7>real</a>^1)
+           (z:<a s=7>real</a>^(1,N)finite_sum) =
+    (@<v>u</v>. <v>u</v>(<a s=41>fstcart</a> z) = <a s=42>sndcart</a> z <a s=9>/\</a> <a s=6>ode_solution</a> f D (<a s=39>ode_maxint</a> f D z) <v>u</v>) t`</t>;;
+
+<c>(* The domain of the flow map w |-&gt; ode_flow f D (fstcart w) (sndcart w).  *)</c>
+
+<k>let</k> <d s=45>ode_domain</d> = <m c=0>new_definition</m>
+ <t>`<d s=46>ode_domain</d> (f:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) D =
+    {<a s=13>pastecart</a> t z | z <a s=11>IN</a> D <a s=9>/\</a> t <a s=11>IN</a> <a s=39>ode_maxint</a> f D z}`</t>;;
+
+<c>(* Parameters in real^P as extra state components with zero speed. *)</c>
+
+<k>let</k> <d s=47>ode_param_field</d> = <m c=0>new_definition</m>
+ <t>`<d s=48>ode_param_field</d> (g:<a s=7>real</a>^(1,(N,P)finite_sum)finite_sum-&gt;<a s=7>real</a>^N) =
+    \<v>y</v>. <a s=13>pastecart</a> (g <v>y</v>) (<a s=49>vec</a> 0:<a s=7>real</a>^P)`</t>;;
+
+<c>(* Autonomous vector fields X on U, as the time-dependent field             *)</c>
+<c>(* (\z. X(sndcart z)) on (:real^1) PCROSS U with initial time 0.            *)</c>
+
+<k>let</k> <d s=50>ode_vf_maxint</d> = <m c=0>new_definition</m>
+ <t>`<d s=51>ode_vf_maxint</d> (X:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) U (x:<a s=7>real</a>^N) =
+    <a s=39>ode_maxint</a> (\<v>z</v>. X(<a s=42>sndcart</a> <v>z</v>)) ((:<a s=7>real</a>^1) <a s=52>PCROSS</a> U) (<a s=13>pastecart</a> (<a s=49>vec</a> 0) x)`</t>;;
+
+<k>let</k> <d s=53>ode_vf_flow</d> = <m c=0>new_definition</m>
+ <t>`<d s=54>ode_vf_flow</d> (X:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) U (t:<a s=7>real</a>^1) (x:<a s=7>real</a>^N) =
+    <a s=44>ode_flow</a> (\<v>z</v>. X(<a s=42>sndcart</a> <v>z</v>)) ((:<a s=7>real</a>^1) <a s=52>PCROSS</a> U) t (<a s=13>pastecart</a> (<a s=49>vec</a> 0) x)`</t>;;
+
+<k>let</k> <d s=55>ode_vf_domain</d> = <m c=0>new_definition</m>
+ <t>`<d s=56>ode_vf_domain</d> (X:<a s=7>real</a>^N-&gt;<a s=7>real</a>^N) U =
+    {<a s=13>pastecart</a> t x | x <a s=11>IN</a> U <a s=9>/\</a> t <a s=11>IN</a> <a s=51>ode_vf_maxint</a> X U x}`</t>;;
+
+<c>(* The problem x' = g(t,x,q), x(0) = h q: solution map on pastecart t q,    *)</c>
+<c>(* and its domain for parameters q in H.                                    *)</c>
+
+<k>let</k> <d s=57>ode_param_sol</d> = <m c=0>new_definition</m>
+ <t>`<d s=58>ode_param_sol</d> (g:<a s=7>real</a>^(1,(N,Q)finite_sum)finite_sum-&gt;<a s=7>real</a>^N)
+                (h:<a s=7>real</a>^Q-&gt;<a s=7>real</a>^N) D (w:<a s=7>real</a>^(1,Q)finite_sum) =
+    <a s=41>fstcart</a>(<a s=44>ode_flow</a> (<a s=48>ode_param_field</a> g) D (<a s=41>fstcart</a> w)
+              (<a s=13>pastecart</a> (<a s=49>vec</a> 0) (<a s=13>pastecart</a> (h(<a s=42>sndcart</a> w)) (<a s=42>sndcart</a> w))))`</t>;;
+
+<k>let</k> <d s=59>ode_param_dom</d> = <m c=0>new_definition</m>
+ <t>`<d s=60>ode_param_dom</d> (g:<a s=7>real</a>^(1,(N,Q)finite_sum)finite_sum-&gt;<a s=7>real</a>^N)
+                (h:<a s=7>real</a>^Q-&gt;<a s=7>real</a>^N) D H =
+    {<a s=13>pastecart</a> t q | q <a s=11>IN</a> H <a s=9>/\</a>
+                     t <a s=11>IN</a> <a s=39>ode_maxint</a> (<a s=48>ode_param_field</a> g) D
+                            (<a s=13>pastecart</a> (<a s=49>vec</a> 0) (<a s=13>pastecart</a> (h q) q))}`</t>;;
+
+<c>(* Sanity lemmas. *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=61>ODE_HAS_VECTOR_DERIVATIVE_WITHIN_SING</d> = <a s=62>prove</a>
+ (<t>`<a s=10>!</a>(<v>u</v>:<a s=7>real</a>^1-&gt;<a s=7>real</a>^N) <v>v</v> <v>t</v>. (<v>u</v> <a s=14>has_vector_derivative</a> <v>v</v>) (<a s=15>at</a> <v>t</v> <a s=16>within</a> {<v>t</v>})`</t>,
+  <a s=63>REWRITE_TAC</a>[<a s=64>has_vector_derivative</a>; <a s=65>has_derivative_within</a>] <a s=66>THEN</a>
+  <a s=67>REPEAT</a> <a s=68>GEN_TAC</a> <a s=66>THEN</a> <a s=69>CONJ_TAC</a> <a s=70>THENL</a>
+   [<a s=63>REWRITE_TAC</a>[<a s=71>linear</a>; <a s=72>DROP_ADD</a>; <a s=73>DROP_CMUL</a>] <a s=66>THEN</a> <a s=74>VECTOR_ARITH_TAC</a>;
+    <a s=75>MATCH_MP_TAC</a> <a s=76>LIM_TRIVIAL</a> <a s=66>THEN</a> <a s=63>REWRITE_TAC</a>[<a s=77>TRIVIAL_LIMIT_WITHIN</a>; <a s=78>LIMPT_SING</a>]]);;
+
+<c>(* A point of D carries the trivial solution on the one-point interval. *)</c>
+
+<k>let</k> <d s=79>ODE_SOLUTION_SING</d> = <a s=62>prove</a>
+ (<t>`<a s=10>!</a>(<v>f</v>:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) <v>D</v> <v>z</v>.
+        <v>z</v> <a s=11>IN</a> <v>D</v> <a s=12>==&gt;</a> <a s=6>ode_solution</a> <v>f</v> <v>D</v> {<a s=41>fstcart</a> <v>z</v>} (\<v>t</v>. <a s=42>sndcart</a> <v>z</v>)`</t>,
+  <a s=63>REWRITE_TAC</a>[<a s=3>ode_solution</a>; <a s=80>IS_INTERVAL_SING</a>; <a s=81>IN_SING</a>] <a s=66>THEN</a>
+  <a s=67>REPEAT</a> <a s=82>STRIP_TAC</a> <a s=66>THEN</a> <a s=83>ASM_REWRITE_TAC</a>[<a s=84>PASTECART_FST_SND</a>] <a s=66>THEN</a>
+  <a s=63>REWRITE_TAC</a>[<a s=61>ODE_HAS_VECTOR_DERIVATIVE_WITHIN_SING</a>]);;
+
+<k>let</k> <d s=85>ODE_MAXINT_INITIAL</d> = <a s=62>prove</a>
+ (<t>`<a s=10>!</a>(<v>f</v>:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) <v>D</v> <v>z</v>.
+        <v>z</v> <a s=11>IN</a> <v>D</v> <a s=12>==&gt;</a> <a s=41>fstcart</a> <v>z</v> <a s=11>IN</a> <a s=39>ode_maxint</a> <v>f</v> <v>D</v> <v>z</v>`</t>,
+  <a s=67>REPEAT</a> <a s=82>STRIP_TAC</a> <a s=66>THEN</a> <a s=63>REWRITE_TAC</a>[<a s=38>ode_maxint</a>; <a s=86>IN_UNIONS</a>; <a s=87>IN_ELIM_THM</a>] <a s=66>THEN</a>
+  <a s=88>EXISTS_TAC</a> <t>`{<a s=41>fstcart</a>(z:<a s=7>real</a>^(1,N)finite_sum)}`</t> <a s=66>THEN</a>
+  <a s=63>REWRITE_TAC</a>[<a s=81>IN_SING</a>] <a s=66>THEN</a> <a s=88>EXISTS_TAC</a> <t>`\<v>t</v>:<a s=7>real</a>^1. <a s=42>sndcart</a>(z:<a s=7>real</a>^(1,N)finite_sum)`</t> <a s=66>THEN</a>
+  <a s=89>ASM_SIMP_TAC</a>[<a s=79>ODE_SOLUTION_SING</a>]);;
+
+<c>(* Points outside D have empty maximal interval (teeth of the definition). *)</c>
+
+<k>let</k> <d s=90>ODE_MAXINT_OUTSIDE</d> = <a s=62>prove</a>
+ (<t>`<a s=10>!</a>(<v>f</v>:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) <v>D</v> <v>z</v>.
+        <a s=91>~</a>(<v>z</v> <a s=11>IN</a> <v>D</v>) <a s=12>==&gt;</a> <a s=39>ode_maxint</a> <v>f</v> <v>D</v> <v>z</v> = {}`</t>,
+  <a s=67>REPEAT</a> <a s=82>STRIP_TAC</a> <a s=66>THEN</a>
+  <a s=63>REWRITE_TAC</a>[<a s=38>ode_maxint</a>; <a s=92>EXTENSION</a>; <a s=93>NOT_IN_EMPTY</a>; <a s=86>IN_UNIONS</a>; <a s=87>IN_ELIM_THM</a>] <a s=66>THEN</a>
+  <a s=63>REWRITE_TAC</a>[<a s=3>ode_solution</a>] <a s=66>THEN</a>
+  <a s=94>ASM_MESON_TAC</a>[<a s=84>PASTECART_FST_SND</a>]);;
+
+<c>(* Constant solutions of a field vanishing along the constant. *)</c>
+
+<k>let</k> <d s=95>ODE_SOLUTION_CONST</d> = <a s=62>prove</a>
+ (<t>`<a s=10>!</a>(<v>f</v>:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) <v>D</v> <v>J</v> <v>x</v>.
+        <a s=8>is_interval</a> <v>J</v> <a s=9>/\</a>
+        (<a s=10>!</a><v>t</v>. <v>t</v> <a s=11>IN</a> <v>J</v> <a s=12>==&gt;</a> <a s=13>pastecart</a> <v>t</v> <v>x</v> <a s=11>IN</a> <v>D</v> <a s=9>/\</a> <v>f</v>(<a s=13>pastecart</a> <v>t</v> <v>x</v>) = <a s=49>vec</a> 0)
+        <a s=12>==&gt;</a> <a s=6>ode_solution</a> <v>f</v> <v>D</v> <v>J</v> (\<v>t</v>. <v>x</v>)`</t>,
+  <a s=67>REPEAT</a> <a s=82>STRIP_TAC</a> <a s=66>THEN</a> <a s=89>ASM_SIMP_TAC</a>[<a s=3>ode_solution</a>] <a s=66>THEN</a>
+  <a s=67>REPEAT</a> <a s=82>STRIP_TAC</a> <a s=66>THEN</a> <a s=89>ASM_SIMP_TAC</a>[<a s=96>HAS_VECTOR_DERIVATIVE_CONST</a>]);;
+
+<c>(* The set of time-state points of the flow lies over D. *)</c>
+
+<k>let</k> <d s=97>ODE_DOMAIN_SUBSET</d> = <a s=62>prove</a>
+ (<t>`<a s=10>!</a>(<v>f</v>:<a s=7>real</a>^(1,N)finite_sum-&gt;<a s=7>real</a>^N) <v>D</v>.
+        <a s=46>ode_domain</a> <v>f</v> <v>D</v> <a s=98>SUBSET</a> (:<a s=7>real</a>^1) <a s=52>PCROSS</a> <v>D</v>`</t>,
+  <a s=63>REWRITE_TAC</a>[<a s=45>ode_domain</a>; <a s=99>SUBSET</a>; <a s=87>IN_ELIM_THM</a>; <a s=100>PCROSS</a>; <a s=101>IN_UNIV</a>] <a s=66>THEN</a>
+  <a s=102>MESON_TAC</a>[]);;
+
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1168,"../../hol-light/hol_loader.ml.html"],[1193,"../../hol-light/realax.ml.html"],[1188,"../../hol-light/preterm.ml.html"],[500,""],[1157,"../../hol-light/drule.ml.html"],[1186,"../../hol-light/pair.ml.html"],[1125,"../../hol-light/Multivariate/complex_algebra.ml.html"],[1142,"../../hol-light/Multivariate/topology.ml.html"],[1148,"../../hol-light/bool.ml.html"],[1196,"../../hol-light/sets.ml.html"],[1153,"../../hol-light/cart.ml.html"],[1130,"../../hol-light/Multivariate/derivatives.ml.html"],[1136,"../../hol-light/Multivariate/metric.ml.html"],[1173,"../../hol-light/int.ml.html"],[1145,"../../hol-light/arith.ml.html"],[1144,"../../hol-light/Multivariate/vectors.ml.html"],[1200,"../../hol-light/tactics.ml.html"],[1197,"../../hol-light/simp.ml.html"],[1181,"../../hol-light/meson.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,1757,225],[2,27,2],[3,14,0],[4,575,19],[5,150,27],[3,15,17],[6,1556,379],[7,14412,2548],[8,98,68],[8,244,70],[9,39,680],[8,159,69],[10,180,109],[11,5117,216],[7,2888,2530],[12,10781,2710],[3,23,1],[3,24,18],[8,326,71],[13,87,568],[1,397,242],[13,78,565],[1,1767,256],[14,278,274],[9,97,688],[7,427,2519],[15,411,1243],[13,122,571],[1,1764,255],[14,842,281],[15,2662,1254],[13,75,564],[14,274,273],[12,44795,2797],[13,130,572],[14,146,271],[6,54,373],[3,35,2],[3,36,19],[9,94,687],[10,185,110],[10,188,111],[3,43,3],[3,44,20],[3,50,4],[3,51,21],[3,56,5],[3,57,22],[15,87,1241],[3,63,6],[3,64,23],[10,551,113],[3,67,7],[3,68,24],[3,71,8],[3,72,25],[3,78,9],[3,79,26],[3,84,10],[3,85,27],[3,95,11],[16,907,115],[17,666,55],[11,5116,162],[11,30,1],[16,134,8],[16,183,16],[16,518,65],[16,538,67],[16,134,9],[15,2150,298],[15,3983,587],[15,3991,589],[15,118,19],[16,582,73],[7,3258,425],[7,2978,389],[7,1797,215],[3,104,12],[7,14757,1435],[9,221,38],[16,688,89],[17,675,59],[10,218,37],[3,111,13],[9,186,32],[9,63,4],[16,474,64],[17,738,76],[3,121,14],[8,429,74],[9,45,1],[9,174,29],[18,979,70],[3,131,15],[11,5261,179],[3,141,16],[9,117,692],[9,116,15],[10,550,81],[9,178,30],[18,981,71]];window.HOLDOC_SETS=[[4,5],[20,21],[22,23,24],[28,29,30,31],[32,33,34],[35,36,37]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

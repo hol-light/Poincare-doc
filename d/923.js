@@ -1,0 +1,1 @@
+HOLDOC.defs(923,[["theorem","POINCARE_TOP","|- POINCARE_STATEMENT (:A)","src/pc_poincare_top.ml:24"],["theorem","POINCARE_EMBEDDED","|- POINCARE_EMBEDDED_STATEMENT (:N)","src/pc_poincare_top.ml:29"]]);
